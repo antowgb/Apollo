@@ -9,7 +9,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from gi.repository import Gdk, GLib
+from gi.repository import Gdk, Gio, GLib
 
 import apps
 import collect
@@ -40,13 +40,13 @@ def expect_window():
         pass  # extension absente, ou pas encore rechargée
 
 
-def spawn(argv, label):
+def spawn(argv, label, maximize=True):
     if not shutil.which(argv[0]) and not os.access(argv[0], os.X_OK):
         return False, f"Introuvable : {argv[0]}"
     if DRY():
         return True, "DRY " + json.dumps(argv, ensure_ascii=False)
     folder = os.path.isdir(argv[-1]) and argv[0] == "xdg-open"  # les dossiers gardent leur taille habituelle
-    if not folder and (argv[0] in ("google-chrome", "xdg-open", "gnome-text-editor", "gnome-control-center") or "obsidian" in argv[0]):
+    if maximize and not folder and (argv[0] in ("google-chrome", "xdg-open", "gnome-text-editor", "gnome-control-center") or "obsidian" in argv[0]):
         expect_window()
     subprocess.Popen(argv, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return True, label
@@ -87,20 +87,25 @@ def focus(match):
     return True
 
 
+def browser_window(match=lambda w: True):
+    """Une fenêtre à onglets du navigateur par défaut, la dernière utilisée d'abord."""
+    default = Gio.AppInfo.get_default_for_uri_scheme("https")
+    name = default.get_id() if default else ""
+    # Les fenêtres « application » de Chrome (chrome-…) n'ont pas d'onglets.
+    return focus(lambda w: w["app"] == name and not w.get("wm", "").startswith("chrome-") and match(w))
+
+
 def web(url, label, titles=()):
-    """Une fenêtre par adresse (mode application de Chrome) : on peut la retrouver ensuite."""
-    parts = urllib.parse.urlsplit(url)
-    wm = f"chrome-{parts.netloc.split(':')[0]}__{parts.path.strip('/').replace('/', '_')}-"
-    chrome = lambda w: "chrome" in w["app"].lower() or w.get("wm", "").lower().startswith("chrome")
-    if focus(lambda w: w.get("wm", "").startswith(wm)) or focus(lambda w: chrome(w) and any(t in w["title"] for t in titles)):
-        return True, ""
-    if shutil.which("google-chrome"):
-        return spawn(["google-chrome", "--app=" + url], label)
+    """Un onglet dans la fenêtre du navigateur déjà ouverte ; une fenêtre s'il n'y en a pas."""
+    if titles and browser_window(lambda w: any(t in w["title"] for t in titles)):
+        return True, ""  # la page est déjà à l'écran
     return open_uri(url, label)
 
 
 def open_uri(uri, label):
-    return spawn(["xdg-open", uri], label)
+    # Passer la fenêtre devant avant : c'est elle qui reçoit l'onglet.
+    reused = uri.startswith(("http://", "https://")) and browser_window()
+    return spawn(["xdg-open", uri], label, maximize=not reused)
 
 
 CLAUDE = "com.anthropic.Claude.desktop"
