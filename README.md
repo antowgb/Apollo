@@ -6,7 +6,7 @@ Tests run without a microphone, a model or the network. Installing the packages 
 
 ![The Apollo desktop with sample data: projects on the left, a black hole and a search bar in the middle, agents and local servers on the right](docs/apollo.png)
 
-*The wallpaper with made-up projects, produced by [`docs/capture.sh`](docs/capture.sh). The interface is in French.*
+*The wallpaper with made-up projects and figures, produced by [`docs/capture.sh`](docs/capture.sh). The interface is in French.*
 
 ## Why
 
