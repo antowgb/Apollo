@@ -1,0 +1,21 @@
+/* Notifications aux couleurs d'Apollo. */
+.notification-banner { background-color: #17100b; border: 1px solid rgba(255, 138, 42, 0.55); }
+.notification-banner:hover, .notification-banner:focus { background-color: #22160d; }
+.notification-banner .message-source-title, .notification-banner .message-title { color: #ffb066; }
+
+/* La pastille. */
+.apollo-hud { spacing: 14px; padding: 13px 24px 13px 20px; border-radius: 26px;
+    background-color: rgba(14, 10, 8, 0.94); border: 1px solid rgba(255, 138, 42, 0.45);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45); }
+.apollo-dot { width: 12px; height: 12px; border-radius: 26px; background-color: #ff8a2a; }
+.apollo-listen { border-color: #ff8a2a; }
+.apollo-listen .apollo-dot { box-shadow: 0 0 12px 3px rgba(255, 138, 42, 0.75); }
+.apollo-work .apollo-dot { background-color: #ffd199; }
+.apollo-ok .apollo-dot { background-color: #6fe3b0; }
+.apollo-error { border-color: rgba(255, 92, 92, 0.6); }
+.apollo-error .apollo-dot { background-color: #ff5c5c; }
+.apollo-title { color: #ffffff; font-weight: bold; font-size: 15px; }
+.apollo-detail { color: rgba(255, 255, 255, 0.6); font-size: 12px; max-width: 520px; }
+.apollo-hud { min-width: 260px; }
+.apollo-title { font-size: 16px; }
+.apollo-detail { font-size: 13px; line-height: 1.35; }

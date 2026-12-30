@@ -1,0 +1,17 @@
+[Unit]
+Description=Apollo, fond d'écran poste de pilotage
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/cockpit run-foreground
+Restart=always
+WatchdogSec=20
+NotifyAccess=main
+RestartSec=3
+# Ce qu'Apollo a ouvert (terminaux, serveurs, applications) survit à son redémarrage.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

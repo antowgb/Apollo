@@ -1,0 +1,66 @@
+{
+  "name": "",
+  "projects_dir": "~/Projects",
+  "git": {
+    "repos": [
+      "~/Projects"
+    ],
+    "protected_branches": [
+      "main",
+      "master"
+    ]
+  },
+  "local": [],
+  "local_autodetect": true,
+  "categories": {},
+  "accents": {},
+  "links": {},
+  "delegate": {
+    "antigravity": false
+  },
+  "obsidian": {
+    "vault_path": "",
+    "vault_name": "",
+    "daily_dir": "Daily",
+    "daily_format": "%Y-%m-%d.md",
+    "task_tag": "#today",
+    "tasks_limit": 3,
+    "recent_limit": 5
+  },
+  "ops": {
+    "podman_enabled": true,
+    "agent_patterns": [
+      "claude",
+      "codex",
+      "ollama",
+      "jupyter",
+      "marimo",
+      "aider",
+      "openclaw",
+      "uvicorn",
+      "vite",
+      "next-server"
+    ]
+  },
+  "telemetry": {
+    "watched_ports": {
+      "3000": "web",
+      "5173": "vite",
+      "8000": "api",
+      "8080": "http",
+      "8888": "jupyter"
+    },
+    "max_ports": 8
+  },
+  "launcher": {
+    "terminal": "ptyxis"
+  },
+  "session": [],
+  "dock": [
+    "files",
+    "terminal",
+    "github",
+    "settings",
+    "lock"
+  ]
+}

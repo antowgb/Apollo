@@ -1,0 +1,10 @@
+[Unit]
+Description=Modèle local d'Apollo (Ollama, sur ce PC uniquement)
+
+[Service]
+ExecStart=%h/.local/share/ollama-app/bin/ollama serve
+Environment=OLLAMA_HOST=127.0.0.1:11434 OLLAMA_KEEP_ALIVE=5m OLLAMA_NO_CLOUD=1 OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

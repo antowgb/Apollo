@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+.venv/
+# Réglages personnels : ils vivent dans ~/.config/apollo
+cockpit/config.json
+evals/runs/

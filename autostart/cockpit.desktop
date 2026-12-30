@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Apollo
+Comment=Cockpit bureau permanent en fond d'écran
+Exec=sh -c "sleep 2 && systemctl --user start cockpit.service"
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
