@@ -1,4 +1,4 @@
-"""Ce qui se passe sur le PC, relevé à trois cadences."""
+"""What is happening on the PC, collected at three rates."""
 import json
 import os
 import subprocess
@@ -22,7 +22,7 @@ _away = False
 
 
 def set_away(value):
-    """Apollo est caché : on relève beaucoup moins. Au retour, tout est rafraîchi aussitôt."""
+    """Apollo is hidden: collect far less. When it comes back, everything is refreshed at once."""
     global _away
     if _away and not value:
         _back.set()
@@ -44,7 +44,7 @@ def bus_call(name, path, interface, method, params=None):
 
 
 def windows():
-    """Fenêtres ouvertes, si l'extension GNOME d'Apollo est active ; sinon None."""
+    """Open windows, if Apollo's GNOME extension is active; otherwise None."""
     try:
         data = bus_call("org.gnome.Shell", "/org/apollo/Windows", "org.apollo.Windows", "List")[0]
         return json.loads(data)
@@ -66,7 +66,7 @@ FAST = {"sys": lambda: script("sys-status.sh"), "windows": windows}
 MEDIUM = {"apps": apps.snapshot, "dock": dock.state, "state": lambda: script("apollo-state.py"), "local": local.status}
 SLOW = {"git": git_status, "notes": lambda: script("obsidian-sync.py"),
         "disk": disk}
-# Réseau : les scripts gardent leur résultat une heure, et tournent à part pour ne rien retarder.
+# Network: the scripts keep their result for an hour and run apart so nothing is delayed.
 NETWORK = {"stats": lambda: script("stats.py", timeout=120), "ci": lambda: script("ci-status.py", timeout=120),
            "remote": lambda: script("remote-status.py", timeout=200)}
 
@@ -82,13 +82,13 @@ def repo_paths():
 
 
 def git_signature(paths):
-    """Dates des fichiers que Git touche lors d'un commit, d'un push, d'un pull ou d'un changement
-    de branche. Quelques lectures de dates, sans lancer Git."""
+    """Dates of the files Git touches on a commit, push, pull or branch change.
+    A few date reads, without running Git."""
     seen = []
     for path in paths:
         git = Path(path) / ".git"
         try:
-            if git.is_file():  # copie de travail liée (worktree)
+            if git.is_file():  # linked working copy (worktree)
                 git = (git.parent / git.read_text().split(":", 1)[1].strip()).resolve()
             common = git
             if (git / "commondir").exists():
@@ -107,7 +107,7 @@ def git_signature(paths):
 
 
 def watch_git(push):
-    """Après un commit ou un push, la liste des projets se met à jour en quelques secondes."""
+    """After a commit or a push, the project list updates within a few seconds."""
     last = None
     while True:
         now = git_signature(repo_paths())
@@ -127,8 +127,8 @@ def start(push):
             for key, task in tasks.items():
                 try:
                     push(key, task())
-                except Exception as exc:  # une source en panne ne doit pas arrêter les autres
-                    print(f"collecte {key}: {exc}", flush=True)
+                except Exception as exc:  # a broken source must not stop the others
+                    print(f"collect {key}: {exc}", flush=True)
             if tasks is FAST:
                 _back.wait(period * 6 if _away else period)
                 _back.clear()

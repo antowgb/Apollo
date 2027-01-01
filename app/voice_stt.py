@@ -1,7 +1,7 @@
-"""Transcription locale (Parakeet v3 par sherpa-onnx), lancée dans son propre environnement Python.
+"""Local transcription (Parakeet v3 through sherpa-onnx), run in its own Python environment.
 
-Charge le modèle une fois, puis répond une ligne JSON par chemin .wav reçu. Argument : le fichier des
-mots à favoriser (« Apollo », les noms des projets).
+Loads the model once, then answers one JSON line per .wav path received. Argument: the file of words to
+favour ("Apollo", the project names). Parakeet v3 is multilingual and picks the language by itself.
 """
 import json
 import os
@@ -18,7 +18,7 @@ recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
     tokens=MODEL + "tokens.txt", num_threads=8, model_type="nemo_transducer", decoding_method="modified_beam_search",
     hotwords_file=sys.argv[1], hotwords_score=2.0, modeling_unit="bpe", bpe_vocab=MODEL + "bpe.vocab")
 for line in sys.stdin:
-    with wave.open(line.rstrip("\n")) as f:  # déjà en 16 kHz mono
+    with wave.open(line.rstrip("\n")) as f:  # already 16 kHz mono
         audio = np.frombuffer(f.readframes(f.getnframes()), np.int16).astype(np.float32) / 32768
     stream = recognizer.create_stream()
     stream.accept_waveform(16000, audio)

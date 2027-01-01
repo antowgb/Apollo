@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Ce qui attend sur GitHub : `git fetch` de chaque projet (les fichiers ne bougent pas) et les pull
-requests ouvertes. Une fois par heure."""
+"""What is waiting on GitHub: `git fetch` of each project (files do not move) and open pull
+requests. Once an hour."""
 import concurrent.futures
 import json
 import os
@@ -9,7 +9,7 @@ import subprocess
 
 from cache import CACHE, hourly
 
-ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"}  # jamais de question
+ENV = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"}  # never prompt
 
 
 def repos():
@@ -55,7 +55,7 @@ def build(found):
         fetched = list(pool.map(fetch, found))
     prs = pull_requests(found)
     if not any(fetched) and prs is None:
-        return None  # hors ligne : réessayer bientôt
+        return None  # offline: retry soon
     return {"prs": prs or {}}
 
 

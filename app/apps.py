@@ -1,4 +1,4 @@
-"""Applications installées, favorites et en cours d'exécution."""
+"""Installed, favourite and running applications."""
 import base64
 import os
 import shlex
@@ -14,7 +14,7 @@ def installed():
 
 
 def _icon_path(gicon):
-    """GTK n'est pas sûr hors de la boucle principale : la recherche y est renvoyée."""
+    """GTK is not safe outside the main loop: the lookup is sent back to it."""
     done, found = threading.Event(), [None]
 
     def look():
@@ -38,7 +38,7 @@ def _icon_path(gicon):
 
 
 def icon(app):
-    """Icône en data: URI, gardée en mémoire."""
+    """Icon as a data: URI, cached in memory."""
     key = app.get_id()
     if key not in _icons:
         _icons[key] = ""
@@ -59,7 +59,7 @@ def card(app):
 
 
 def _binary(app):
-    """Nom du programme lancé par le fichier .desktop."""
+    """Name of the program started by the .desktop file."""
     try:
         parts = shlex.split(app.get_commandline() or "")
     except ValueError:

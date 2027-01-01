@@ -9,7 +9,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #030305; c
   font: 13px AS, sans-serif; user-select: none; cursor: default; }
 button, input { font: inherit; color: inherit; background: none; border: 0; }
 button { cursor: pointer; text-align: left; }
-/* Sélection : pas le gros contour rouge du système. Un fin trait orange, dessiné à l'intérieur pour ne jamais être coupé. */
+/* Selection: not the system's thick red outline. A thin orange line, drawn inside so it is never clipped. */
 :focus { outline: none; }
 button:focus-visible { outline: 1px solid rgba(255, 154, 69, .7); outline-offset: -1px; background-color: rgba(255, 154, 69, .1); }
 [hidden] { display: none !important; }
@@ -81,7 +81,7 @@ button.row:hover { color: var(--accent); }
 .orb span { width: 34px; height: 34px; display: grid; place-items: center; font-size: 15px; color: var(--cyan); border: 1.5px solid var(--line); border-radius: 50%; background: var(--glass); transition: all .3s var(--ease); }
 .orb small { font: 8px AM; letter-spacing: 1px; }
 .orb:hover { color: var(--em); } .orb:hover span { color: var(--em); border-color: var(--em); }
-/* Avis : aux couleurs de la coque, rangé en haut à droite pour ne jamais passer sur l'heure. */
+/* Toast: in the hull's colours, tucked top right so it never covers the clock. */
 #toast { position: fixed; right: 36px; top: 38px; max-width: 320px; transform: translateX(12px); opacity: 0; pointer-events: none; padding: 9px 16px; border: 1px solid rgba(255, 138, 42, .45); border-left: 3px solid var(--orange); border-radius: 4px 14px 4px 14px; background: rgba(16, 11, 8, .94); color: #FFE3C7; box-shadow: 0 0 22px rgba(255, 138, 42, .16); transition: all .35s var(--ease); z-index: 9; }
 #toast.show { opacity: 1; transform: none; } #toast.bad { border-color: var(--red); color: var(--red); }
 
@@ -97,7 +97,7 @@ button.row:hover { color: var(--accent); }
 
 .ring { display: flex; align-items: baseline; gap: 6px; } .ring b { font: 13px AM; } .ring small { font: 9px AM; color: var(--muted); }
 
-/* ——— La baie : une seule vitre, coque sombre, horizon orange. Typo et doré du portfolio. ——— */
+/* ——— The bay: a single pane, dark hull, orange horizon. Type and gold from the portfolio. ——— */
 @font-face { font-family: ASerif; font-style: italic; src: url("../../fonts/InstrumentSerif-Italic.woff2"); }
 .panel, .left > .grow { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0 4px; }
 :root { --accent: #FF9A45; --gold: #E6B47B; --orange: #FF8A2A; --cyan: #4CD6FF; --muted: #B6B4BE; --line: rgba(255, 255, 255, .12); --glass: rgba(10, 11, 16, .72); }
@@ -126,14 +126,14 @@ h2::before { content: ""; width: 18px; height: 2px; background: var(--accent); b
 .orb span { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 9px; color: var(--accent); background: var(--glass); }
 .orb:hover span { border-color: var(--accent); color: var(--accent); }
 
-/* Projets : une ligne chacun, tout visible. */
+/* Projects: one line each, everything visible. */
 .proj { display: flex; align-items: center; gap: 8px; height: 25px; }
 .proj .open { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proj.busy .open { color: var(--ink); }
 .proj .open:hover { color: var(--accent); }
 .tag { flex: none; padding: 2px 7px; border-radius: 6px; }
 .tag.go { background: var(--accent); color: #030305; } .tag.bad { border: 1px solid var(--red); color: var(--red); } .tag.warn { color: var(--gold); }
-/* Mes apps : compact, en bas de la colonne de droite. */
+/* My apps: compact, at the bottom of the right column. */
 .stats { display: flex; justify-content: flex-end; gap: 18px; color: var(--muted); }
 #stats-panel { flex: none; padding-bottom: 4px; }
 .period, .caption { color: var(--muted); font-size: 9px; }
@@ -154,7 +154,7 @@ h2::before { content: ""; width: 18px; height: 2px; background: var(--accent); b
 button.tr:hover { background: rgba(255, 154, 69, .12); }
 .tr.none .dot { background: #566a74; box-shadow: none; } .tr.wait .dot { background: var(--gold); } .tr.bad .dot { background: var(--red); }
 
-/* ——— Formes douces : des pastilles, avec de l'air à l'intérieur. ——— */
+/* ——— Soft shapes: pills, with room inside. ——— */
 .proj { height: 28px; gap: 6px; }
 .proj .open, button.row, button.tr, div.row, .tr.th { padding-left: 11px; padding-right: 11px; }
 .proj .open { height: 26px; border-radius: 99px; }
@@ -171,35 +171,35 @@ div.row { min-height: 28px; }
 .result { border-radius: 99px; padding: 9px 20px; }
 .orb span { width: 34px; height: 34px; border-radius: 50%; }
 .spark i { border-radius: 99px; }
-/* Colonnes un peu plus larges pour que la place gagnée ne coupe rien. */
+/* Slightly wider columns so the space gained cuts nothing off. */
 main { grid-template-columns: 306px 1fr 306px; gap: 32px; }
 .col { padding-left: 2px; padding-right: 2px; gap: 20px; }
 .proj { height: 24px; } .proj .open { height: 23px; }
 .proj .tag { padding-top: 2px; padding-bottom: 2px; }
 .mini { padding: 3px 9px; }
 .spark i { border-radius: 4px; }
-/* Sélection au clavier : aucun coin carré. Une forme par défaut, les éléments ronds gardent la leur. */
+/* Keyboard selection: no square corners. A default shape, round elements keep theirs. */
 :where(button, input) { border-radius: 99px; }
 .gauge { padding: 5px 12px; border-radius: 99px; }
 #gauges { gap: 6px; }
 .orb { padding: 5px 0 3px; border-radius: 18px; }
 .orb:focus-visible { outline: none; background: none; } .orb:focus-visible span { border-color: var(--accent); background: rgba(255, 154, 69, .18); } .orb:focus-visible small { opacity: 1; }
 .tag.pull, .tag.pr { border: 1px solid var(--cyan); color: var(--cyan); background: none; }
-/* Projets locaux : des pastilles, trois par ligne. */
+/* Local projects: pills, three per row. */
 .chips-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .local { display: flex; align-items: center; gap: 6px; min-width: 0; height: 27px; padding: 0 9px; border-radius: 99px; background: var(--glass); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); font-size: 11px; }
 .local b { font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .local .dot { width: 5px; height: 5px; background: #566a74; box-shadow: none; }
 .local.on { box-shadow: inset 0 0 0 1px rgba(112, 230, 189, .5); } .local.on .dot { background: var(--em); box-shadow: 0 0 6px var(--em); }
 .local:hover { background: rgba(255, 154, 69, .14); box-shadow: inset 0 0 0 1px var(--accent); }
-/* Tout le lanceur visible : agents et pastilles un peu plus serrés. */
+/* Whole launcher visible: agents and pills slightly tighter. */
 .right { gap: 13px; } #agents button.row { min-height: 24px; }
 .local { height: 24px; } .chips-grid { gap: 4px; }
-/* Catégories de projets : un petit titre par groupe. */
+/* Project categories: a small heading per group. */
 .cat { margin: 9px 0 2px 8px; font-size: 9px; letter-spacing: .22em; color: var(--accent); opacity: .75; } .cat:first-child { margin-top: 0; }
 #projects .proj { height: 21px; min-height: 21px; flex: none; }
 
-/* Dictée : le cœur bat avec la voix (--level de 0 à 1). */
+/* Dictation: the core beats with the voice (--level from 0 to 1). */
 #voice { --level: 0; position: fixed; z-index: 8; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(600px, 90vw); display: flex; flex-direction: column; gap: 12px; padding: 22px 26px; border: 1px solid rgba(255, 138, 42, .4); border-radius: 8px 30px 8px 30px; background: linear-gradient(180deg, rgba(26, 17, 10, .97), rgba(8, 6, 5, .97)); box-shadow: 0 30px 90px rgba(0, 0, 0, .85), 0 0 50px rgba(255, 138, 42, .16); animation: voice-in .35s var(--ease); }
 @keyframes voice-in { from { opacity: 0; transform: translate(-50%, -46%) scale(.97); } }
 #voice::before { content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px; background: linear-gradient(90deg, transparent, var(--orange), transparent); }
@@ -237,12 +237,12 @@ main { grid-template-columns: 306px 1fr 306px; gap: 32px; }
 #voice .pick-item { display: block; width: 100%; padding: 7px 10px; border-radius: 8px; }
 #voice .pick-item:hover { background: rgba(255, 138, 42, .12); }
 #voice .pick-item.on { color: var(--orange); }
-/* Micro, centré dans la barre de recherche */
+/* Microphone, centred in the search bar */
 #q { display: block; padding-right: 46px; }
 #mic { position: absolute; right: 6px; top: 0; bottom: 0; margin: auto 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--orange); background: rgba(255, 138, 42, .1); transition: all .25s var(--ease); }
 #mic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 #mic:hover { background: var(--orange); color: #0a0807; box-shadow: 0 0 16px rgba(255, 138, 42, .5); }
-/* Interrupteur de la veille vocale */
+/* Wake word switch */
 #wake { cursor: pointer; color: var(--muted); }
 #wake i { position: relative; width: 26px; height: 14px; border-radius: 99px; background: rgba(255, 255, 255, .14); transition: background .25s; }
 #wake i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #cfd3d6; transition: transform .25s var(--ease); }

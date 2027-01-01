@@ -1,12 +1,12 @@
-"""La boucle d'agent : regarder, décider, agir, recommencer.
+"""The agent loop: look, decide, act, start again.
 
-Elle ne sert que dans deux cas, parce que chaque tour coûte un appel au modèle :
-  - la demande a une condition (« si Atlas ne tourne pas, lance-le ») ;
-  - un fichier n'a pas été trouvé là où on l'attendait.
+It is only used in two cases, because each turn costs a model call:
+  - the request has a condition ("if Atlas is not running, start it");
+  - a file was not found where it was expected.
 
-Le plan de départ sert d'autorisation. À chaque tour, le modèle choisit entre une lecture, une étape de ce
-plan ou la fin, et le format de réponse ne lui laisse rien d'autre : ce qu'il lit en route ne peut pas
-lui faire faire une action que la demande ne contenait pas.
+The initial plan is the authorization. At each turn the model picks a read, a step of that plan or the
+end, and the response format leaves it nothing else: what it reads along the way cannot make it do an
+action the request did not contain.
 """
 import re
 
@@ -15,8 +15,10 @@ import reflex
 import tools
 
 ROUNDS = 6
-IF = re.compile(r"\b(?:si(?! (?:tu peux|tu veux|possible|ca te va))|s ils? (?!te plait|vous plait)|sinon|sauf si|selon|au cas ou|a moins que)\b")
-FIND = ("open_file", "move", "rename")  # ce qui peut échouer faute de savoir où est le fichier
+IF = re.compile(r"\b(?:si(?! (?:tu peux|tu veux|possible|ca te va))|s ils? (?!te plait|vous plait)|sinon|sauf si|selon|au cas ou|a moins que|"
+                r"if(?! (?:you can|you want|you like|you d like|you don t mind|possible|that s ok|that s okay|it s ok|it s okay))|"
+                r"unless|otherwise|or else|in case|depending on)\b")
+FIND = ("open_file", "move", "rename")  # what can fail for not knowing where the file is
 
 
 def reads(step):
@@ -24,12 +26,12 @@ def reads(step):
 
 
 def conditional(said, steps):
-    """Une condition, et au moins une action qui en dépend. « Dis-moi si… » n'est qu'une question."""
+    """A condition, and at least one action that depends on it. "Tell me if…" is only a question."""
     return bool(IF.search(reflex.flat(said))) and not all(reads(s) for s in steps)
 
 
 def lost(step, text):
-    return step["action"] in FIND and not step.get("file") and "Aucun fichier trouvé" in text
+    return step["action"] in FIND and not step.get("file") and "No file found" in text
 
 
 def key(step):
@@ -37,7 +39,7 @@ def key(step):
 
 
 def planned(step, allowed, retry=False):
-    """L'étape du plan que le modèle a choisie, avec tous ses champs (le jour d'un fichier compris)."""
+    """The plan step the model picked, with all its fields (the day of a file included)."""
     free = ("source", "query") if retry else ()
     for original in allowed:
         if all(original.get(k, "") == v for k, v in step.items() if k not in free and v not in ("", None)):
@@ -46,25 +48,25 @@ def planned(step, allowed, retry=False):
 
 
 def pursue(said, allowed, run, context="", trace=(), decide=None, retry=False):
-    """Rend (réussi, réponses, étapes faites, étape à confirmer).
+    """Returns (succeeded, replies, steps done, step to confirm).
 
-    allowed : les étapes du plan encore possibles. run(étape) -> (réussi, texte).
-    retry : l'étape a échoué faute de fichier ; elle peut repartir avec un autre dossier.
+    allowed: the plan steps still possible. run(step) -> (succeeded, text).
+    retry: the step failed for lack of a file; it may run again with another folder.
     """
     decide = decide or brain.decide
     trace, done, replies, seen, ok = list(trace), [], [], set(), True
     allowed = [dict(s) for s in allowed]
     for turn in range(ROUNDS):
-        # Avant le premier résultat, il n'a le droit que de regarder.
+        # Before the first result, it may only look.
         choices = allowed if trace else []
         step = decide(said, trace, choices, context, retry)
         if step is None:
             break
         if not reads(step):
             step = planned(step, choices, retry)
-            if step is None:  # pas dans le plan : on ne le fait pas
+            if step is None:  # not in the plan: not done
                 break
-        if key(step) in seen:  # il tourne en rond
+        if key(step) in seen:  # going round in circles
             break
         seen.add(key(step))
         question = tools.TOOLS[step["action"]].confirm
@@ -81,9 +83,9 @@ def pursue(said, allowed, run, context="", trace=(), decide=None, retry=False):
                 if retry or not allowed:
                     break
             elif not lost(step, text):
-                break  # un vrai échec : on s'arrête et on le dit
+                break  # a real failure: stop and say so
     else:
         ok = bool(replies) and ok
-    if not replies and trace:  # rien à faire : on dit ce qu'on a vu
+    if not replies and trace:  # nothing to do: say what was seen
         replies = [trace[-1][2]]
     return ok, replies, done, None

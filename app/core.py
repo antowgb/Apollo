@@ -1,4 +1,4 @@
-"""Ce qui ne dépend pas de la version de GTK : données vers la page, actions depuis la page."""
+"""What does not depend on the GTK version: data to the page, actions from the page."""
 import faulthandler
 import json
 import os
@@ -32,14 +32,14 @@ UI = Path(__file__).resolve().parent / "ui" / "index.html"
 
 
 class Core:
-    """L'hôte fournit self.view, reload(), summon(), dismiss() et redraw()."""
+    """The host provides self.view, reload(), summon(), dismiss() and redraw()."""
 
     def __init__(self):
         self.ready = False
         self.data = {}
         self.recent = {}
         self.agents = None
-        self.orders = queue.Queue()  # les ordres se font un par un, sans rendre Apollo sourd
+        self.orders = queue.Queue()  # orders run one at a time, without making Apollo deaf
         threading.Thread(target=self.work, daemon=True).start()
         extras.restore()
         engine = ear.Engine(keep=lambda: wake.SWITCH.exists())
@@ -54,7 +54,7 @@ class Core:
                               mic, self.agent.memory)
 
     def dictate(self):
-        """Raccourci ou « Apollo » : on écoute sans passer devant ; un avis le dit."""
+        """Shortcut or "Apollo": listen without coming to the front; a notice says so."""
         self.voice.toggle()
         return False
 
@@ -63,19 +63,19 @@ class Core:
         return False
 
     def suggestions(self, text):
-        """Les résultats de la barre, avec Apollo en tête quand la phrase est un ordre ou une question."""
+        """The search bar results, with Apollo first when the sentence is an order or a question."""
         items, said = actions.search(text), text.strip()
         if not said:
             return items
         understood = reflex.plan(said, agents.projects(), memory.Memory())
-        entry = {"kind": "APOLLO", "label": f"Demander « {said} »", "act": "ask", "arg": said}
+        entry = {"kind": "APOLLO", "label": f"Ask “{said}”", "act": "ask", "arg": said}
         local_ = [i for i in items if i["kind"] != "WEB"]
         if understood or (" " in said and not local_):
             return [entry, *items]
         return [*items, entry] if " " in said else items
 
     def voice_state(self, value):
-        """L'état de la dictée va à la page, et en avis pour quand elle est cachée."""
+        """The dictation state goes to the page, and to a notice for when the page is hidden."""
         state = value.get("state")
         if state != getattr(self, "said", None):
             self.said = state
@@ -83,10 +83,10 @@ class Core:
                 notice.dictating()
             elif state == "cancelled":
                 notice.ending()
-                notice.say("Annulé")
+                notice.say("Cancelled")
             elif state == "error":
                 notice.ending()
-                notice.say("Raté", value.get("error", ""), tone="error")
+                notice.say("Failed", value.get("error", ""), tone="error")
             elif state == "off":
                 notice.ending()
             elif state == "ready":
@@ -102,7 +102,7 @@ class Core:
             self.execute(*self.orders.get())
 
     def command(self, said, names, steps=None, following=False, closing=False):
-        """Une phrase qui n'est pas pour le panneau : l'agent agit, sans passer devant."""
+        """A sentence that is not for the panel: the agent acts, without coming to the front."""
         text = reflex.flat(said)
         if reflex.CLOSE.fullmatch(text) and not self.agent.memory.pending():
             self.wake.close()
@@ -118,26 +118,26 @@ class Core:
         done = self.agent.handle(said, names, steps, following)
         if closing:
             self.wake.rest()
-        elif closing is not None:  # None : demande écrite, elle n'ouvre pas le micro
+        elif closing is not None:  # None: a typed request, it does not open the microphone
             self.wake.follow()
         if done:
             GLib.idle_add(self.push, "toast", {"ok": done[0], "text": done[1], "at": time.time()})
 
     def notify(self, text, detail, tone):
-        if len(text) > 45:  # une réponse : en titre, l'avis la couperait
+        if len(text) > 45:  # an answer: as a title, the notice would cut it off
             text, detail = "Apollo", text
         notice.say(text, detail, tone=tone)
 
     def delegate(self, said, names):
-        """Trop pour moi : Antigravity, en arrière-plan, avec tes mots. Désactivé tant qu'on ne l'a pas choisi."""
+        """Too much for me: Antigravity, in the background, with your words. Disabled until chosen."""
         if not config.load().get("delegate", {}).get("antigravity"):
-            return False, "Trop gros pour moi : aucun agent de code n'est branché (delegate dans les réglages)"
+            return False, "Too big for me: no coding agent is connected (delegate in the settings)"
         found = voice_intent.parse(said, names)
         ok, text = agents.launch(found["project"], "", said, quiet=True)
-        return ok, f"→ Antigravity · {found['project'] or 'sans projet'}" if ok else text
+        return ok, f"→ Antigravity · {found['project'] or 'no project'}" if ok else text
 
     def on_windows_changed(self, *_):
-        """Changement de bureau ou de fenêtre : on remet tout à jour tout de suite."""
+        """Workspace or window change: update everything right away."""
         def update():
             GLib.idle_add(self.push, "windows", collect.windows())
 
@@ -165,11 +165,11 @@ class Core:
         return False
 
     def finished(self, agents):
-        """Un avis court quand un agent passe de « en cours » à « à toi » ; un clic y mène."""
+        """A short notice when an agent goes from "running" to "your turn"; a click takes you there."""
         now = {(a["app"], a.get("title") or a["project"]): a for a in agents}
         for key, a in now.items():
             if a["state"] == "wait" and self.agents and self.agents.get(key) == "run":
-                notice.clickable(f"{a['app'].title()} a terminé", key[1], lambda a=a: self.open_agent(a))
+                notice.clickable(f"{a['app'].title()} finished", key[1], lambda a=a: self.open_agent(a))
         self.agents = {key: a["state"] for key, a in now.items()}
 
     def open_agent(self, a):
@@ -177,7 +177,7 @@ class Core:
             actions.claude_open(a.get("id", ""))
         elif a["app"] == "ANTIGRAVITY":
             actions.launch_app(agents.APP)
-        else:  # Codex tourne dans un terminal : celui qui porte le nom du projet
+        else:  # Codex runs in a terminal: the one named after the project
             actions.focus(lambda w: a["project"].lower() in w["title"].lower())
 
     def message(self, text):
@@ -218,10 +218,10 @@ class Core:
         if name == "search":
             GLib.idle_add(self.push, "results", {"q": arg, "items": self.suggestions(arg)})
             return
-        if name == "ask":  # une phrase écrite : le même chemin qu'une phrase dite, sans ouvrir l'écoute
+        if name == "ask":  # a typed sentence: same path as a spoken one, without opening the microphone
             self.orders.put((arg, agents.projects(), None, False, None))
             return
-        # Un double clic ne doit rien ouvrir deux fois.
+        # A double click must not open anything twice.
         if name not in ("window", "dock.edit"):
             now, key = time.monotonic(), (name, arg)
             if now - self.recent.get(key, -10) < 3:
@@ -253,15 +253,15 @@ def notify(message):
 
 
 def heartbeat():
-    """Tant que la boucle principale répond. Bloquée 4 s : la pile part dans le journal ;
-    bloquée 20 s : systemd relance Apollo."""
+    """As long as the main loop responds. Stuck for 4 s: the stack goes to the journal;
+    stuck for 20 s: systemd restarts Apollo."""
     faulthandler.dump_traceback_later(4)
     notify("WATCHDOG=1")
     return True
 
 
 def serve(app, loop_quit):
-    """Lance la collecte, le chien de garde et les signaux."""
+    """Starts collection, the watchdog and the signals."""
     collect.start(lambda key, value: GLib.idle_add(app.push, key, value))
     Gio.bus_get_sync(Gio.BusType.SESSION, None).signal_subscribe(
         None, "org.apollo.Windows", "Changed", "/org/apollo/Windows", None, Gio.DBusSignalFlags.NONE, app.on_windows_changed)
@@ -271,7 +271,7 @@ def serve(app, loop_quit):
     GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR1, app.summon)
 
     GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR2, lambda: (app.dictate(), True)[1])
-    # Arrêt immédiat : un arrêt « propre » pouvait rester coincé 90 s avec la fenêtre figée.
+    # Immediate stop: a "clean" stop could stay stuck for 90 s with the window frozen.
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, signal.SIG_DFL)
     if os.environ.get("APOLLO_SELFTEST"):

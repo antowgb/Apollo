@@ -1,4 +1,4 @@
-"""APOLLO_SELFTEST=chemin.png : clique sur chaque élément, note le résultat, capture l'écran."""
+"""APOLLO_SELFTEST=path.png: clicks every element, records the result, captures the screen."""
 import json
 import os
 
@@ -31,7 +31,7 @@ SCRIPT = """
   }).map((e) => (e.textContent || e.id).trim().slice(0, 30));
   report.size = [innerWidth, innerHeight];
   let frames = 0; const t0 = performance.now();
-  await new Promise((r) => { const f = () => { frames++; performance.now() - t0 < 1000 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); setTimeout(r, 2000); });  // fenêtre cachée : pas d’images
+  await new Promise((r) => { const f = () => { frames++; performance.now() - t0 < 1000 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); setTimeout(r, 2000); });  // hidden window: no frames
   report.fps = frames;
   return JSON.stringify(report);
 })()

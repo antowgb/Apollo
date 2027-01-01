@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fond d'Apollo : le trou noir du shader, porté en numpy, et des anneaux HUD."""
+"""Apollo's backdrop: the shader's black hole, ported to numpy, and HUD rings."""
 import math
 import os
 import cairo
@@ -119,7 +119,7 @@ def hud(ctx):
         ctx.move_to(CX + r0 * math.cos(a), CY + r0 * math.sin(a))
         ctx.line_to(CX + r1 * math.cos(a), CY + r1 * math.sin(a))
         ctx.stroke()
-    # Lignes de liaison vers les colonnes et équerres aux coins.
+    # Link lines to the columns and brackets at the corners.
     ctx.set_source_rgba(*CYAN, 0.22)
     ctx.set_line_width(2)
     for side in (-1, 1):

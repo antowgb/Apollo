@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Installe Apollo pour l'utilisateur courant : des liens vers ce dépôt, un service systemd, deux raccourcis.
-#   ./install.sh              installe
-#   ./install.sh --check      dit seulement ce qui manque
-#   ./install.sh --voice      installe aussi la transcription (environ 500 Mo à télécharger)
+# Installs Apollo for the current user: links to this repository, a systemd service, three shortcuts.
+#   ./install.sh              install
+#   ./install.sh --check      only say what is missing
+#   ./install.sh --voice      also install speech recognition (about 500 MB to download)
 set -euo pipefail
 SRC="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 C="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -21,39 +21,39 @@ for arg in "$@"; do
 done
 
 missing=0
-need() { # need <commande> <paquet>
-  command -v "$1" >/dev/null 2>&1 || { echo "  manque : $1 (paquet $2)"; missing=1; }
+need() { # need <command> <package>
+  command -v "$1" >/dev/null 2>&1 || { echo "  missing: $1 (package $2)"; missing=1; }
 }
-gi_need() { # gi_need <module> <version> <paquet>
-  python3 -c "import gi; gi.require_version('$1', '$2')" 2>/dev/null || { echo "  manque : $1 $2 (paquet $3)"; missing=1; }
+gi_need() { # gi_need <module> <version> <package>
+  python3 -c "import gi; gi.require_version('$1', '$2')" 2>/dev/null || { echo "  missing: $1 $2 (package $3)"; missing=1; }
 }
 
-echo "Dépendances"
+echo "Dependencies"
 need python3 python3; need git git; need jq jq; need rg ripgrep; need ss iproute2
 need ptyxis ptyxis; need wl-copy wl-clipboard; need zenity zenity
 gi_need Gtk 4.0 gir1.2-gtk-4.0
 gi_need WebKit 6.0 gir1.2-webkit-6.0
 gi_need WebKit2 4.1 gir1.2-webkit2-4.1
-python3 -c 'import numpy' 2>/dev/null || { echo "  manque : numpy (paquet python3-numpy)"; missing=1; }
-[[ "$missing" -eq 1 ]] || echo "  tout est là"
+python3 -c 'import numpy' 2>/dev/null || { echo "  missing: numpy (package python3-numpy)"; missing=1; }
+[[ "$missing" -eq 1 ]] || echo "  all present"
 
 voice_state() {
-  echo "Voix (facultative)"
+  echo "Voice (optional)"
   [[ -x "$D/apollo-voice/venv/bin/python" && -d "$D/apollo-voice/models/$MODEL" ]] \
-    && echo "  transcription : prête" || echo "  transcription : absente (./install.sh --voice)"
+    && echo "  speech recognition: ready" || echo "  speech recognition: missing (./install.sh --voice)"
   if curl -fsS -m 2 http://127.0.0.1:11434/api/tags 2>/dev/null | grep -q "\"$LLM\""; then
-    echo "  modèle $LLM : prêt"
+    echo "  model $LLM: ready"
   else
-    echo "  modèle $LLM : absent (installe Ollama, puis « ollama pull $LLM »)"
+    echo "  model $LLM: missing (install Ollama, then run 'ollama pull $LLM')"
   fi
 }
 
 if [[ "$CHECK" -eq 1 ]]; then voice_state; exit "$missing"; fi
-[[ "$missing" -eq 0 ]] || { echo "Installe ce qui manque, puis relance." >&2; exit 1; }
+[[ "$missing" -eq 0 ]] || { echo "Install what is missing, then run this again." >&2; exit 1; }
 
 link() {
   if [[ -e "$2" && ! -L "$2" ]]; then
-    echo "Existe déjà, à déplacer avant installation : $2" >&2
+    echo "Already exists, move it away before installing: $2" >&2
     exit 1
   fi
   mkdir -p "$(dirname "$2")"
@@ -69,13 +69,13 @@ link "$SRC/cockpit/scripts/cockpit-ctl.sh" "$HOME/.local/bin/cockpit"
 if [[ ! -e "$C/apollo/config.json" ]]; then
   mkdir -p "$C/apollo"
   cp "$SRC/cockpit/config.example.json" "$C/apollo/config.json"
-  echo "Réglages créés : $C/apollo/config.json (indique au moins projects_dir)"
+  echo "Settings created: $C/apollo/config.json (set at least projects_dir)"
 fi
 
 mkdir -p "$C/autostart" "$C/systemd/user"
 cp "$SRC/autostart/cockpit.desktop" "$C/autostart/"
 cp "$SRC/systemd/cockpit.service" "$C/systemd/user/"
-# Un Ollama déjà installé en service garde le sien ; celui-ci ne sert qu'à une copie dans ~/.local/share.
+# An Ollama already installed as a service keeps its own; this one is only for a copy in ~/.local/share.
 if [[ -x "$D/ollama-app/bin/ollama" ]]; then
   cp "$SRC/systemd/apollo-ollama.service" "$C/systemd/user/"
 fi
@@ -98,4 +98,4 @@ if [[ "$VOICE" -eq 1 ]]; then
   fi
 fi
 voice_state
-echo "L'extension GNOME se charge à la prochaine ouverture de session, puis : gnome-extensions enable apollo@weissgerber.dev"
+echo "The GNOME extension loads at your next login. Then run: gnome-extensions enable apollo@weissgerber.dev"

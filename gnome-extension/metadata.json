@@ -1,6 +1,6 @@
 {
   "uuid": "apollo@weissgerber.dev",
   "name": "Apollo Windows",
-  "description": "Donne à Apollo la liste des fenêtres et permet d'y revenir.",
+  "description": "Gives Apollo the list of windows and lets it return to them.",
   "shell-version": ["50"]
 }

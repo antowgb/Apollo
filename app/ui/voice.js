@@ -1,7 +1,7 @@
-/* Dictée : Apollo écoute jusqu'à « terminé », montre ce qu'il a compris, puis envoie seul. */
+/* Dictation: Apollo listens until "done", shows what it understood, then sends on its own. */
 const Voice = (() => {
   const box = $('voice');
-  let f = null, shown = 0, later;  // le formulaire en cours
+  let f = null, shown = 0, later;  // the current form
 
   const open = () => !box.hidden;
   function leave() {
@@ -10,8 +10,8 @@ const Voice = (() => {
   }
   function close() { send('voice.cancel'); leave(); }
   const button = (cls, label, onclick) => h('button.' + cls, { type: 'button', textContent: label, onclick });
-  const hint = (word, text) => h('span.hint', null, 'Dis ', h('b', null, `« ${word} »`), ` ${text}`);
-  /* Liste déroulante aux couleurs d'Apollo : celle de WebKit s'ouvre toute blanche. */
+  const hint = (word, text) => h('span.hint', null, 'Say ', h('b', null, `“${word}”`), ` ${text}`);
+  /* Dropdown in Apollo's colours: WebKit's one opens all white. */
   function picker(options, value, pick) {
     const current = options.find((o) => o[0] === value) || options[0];
     const el = h('div.pick', null);
@@ -27,7 +27,7 @@ const Voice = (() => {
   }
   const core = () => h('div.orb-voice', null, h('i'), h('i'), h('i'));
 
-  /* On touche au panneau : l'envoi automatique s'arrête. */
+  /* The panel is touched: automatic sending stops. */
   function hold() {
     if (!f || !f.auto) return;
     f.auto = f.go = false; send('voice.hold');
@@ -39,34 +39,34 @@ const Voice = (() => {
   };
   function submit() {
     if (!f) return;
-    if (f.resume && !f.session) return toast('Aucune discussion à reprendre', false);
+    if (f.resume && !f.session) return toast('No conversation to resume', false);
     f.auto = f.go = false;
     send('voice.send', JSON.stringify({ project: f.project, session: f.resume ? f.session : '', prompt: f.prompt }));
   }
   const ready = () => { if (f && f.go && (!f.resume || f.session)) submit(); };
 
   function paint() {
-    const project = picker([['', 'Sans projet'], ...f.projects.map((p) => [p, p])], f.project || '', (v) => { f.project = v; askHistory(); });
+    const project = picker([['', 'No project'], ...f.projects.map((p) => [p, p])], f.project || '', (v) => { f.project = v; askHistory(); });
     let sessions = null;
     if (f.resume && f.history && f.history.length) {
       sessions = picker(f.history.map((s) => [s.id, s.label]), f.session, (v) => { f.session = v; paint(); });
-    } else if (f.resume) sessions = h('div.empty', null, f.history ? 'Aucune discussion à reprendre' : 'Recherche…');
-    const prompt = h('textarea', { value: f.prompt, placeholder: 'Discussion vide', rows: 5, oninput: (e) => { f.prompt = e.target.value; } });
+    } else if (f.resume) sessions = h('div.empty', null, f.history ? 'No conversation to resume' : 'Searching…');
+    const prompt = h('textarea', { value: f.prompt, placeholder: 'Empty conversation', rows: 5, oninput: (e) => { f.prompt = e.target.value; } });
     box.replaceChildren(
-      h('h2', null, f.unknown ? `PROJET « ${f.unknown.toUpperCase()} » INCONNU : CHOISIS` : 'COMPRIS · ANTIGRAVITY'),
-      h('div.choices', null, [[false, 'NOUVELLE'], [true, 'REPRENDRE']].map(([v, label]) =>
+      h('h2', null, f.unknown ? `UNKNOWN PROJECT “${f.unknown.toUpperCase()}”: CHOOSE ONE` : 'GOT IT · ANTIGRAVITY'),
+      h('div.choices', null, [[false, 'NEW'], [true, 'RESUME']].map(([v, label]) =>
           button('mini' + (f.resume === v ? '.on' : ''), label, () => { f.resume = v; askHistory(); }))),
       project, ...(sessions ? [sessions] : []), prompt,
-      f.auto ? h('div.count', null, h('i'), hint('annule', 'pour ne rien envoyer')) : null,
-      h('div.choices', null, button('cta', 'ENVOYER', submit), button('mini', 'REDIRE', () => send('voice.toggle')), button('mini', 'FERMER', close)));
+      f.auto ? h('div.count', null, h('i'), hint('cancel', 'to send nothing')) : null,
+      h('div.choices', null, button('cta', 'SEND', submit), button('mini', 'SAY AGAIN', () => send('voice.toggle')), button('mini', 'CLOSE', close)));
   }
 
   function listening(v) {
     if (box.dataset.state !== v.state) {
       const live = v.state === 'listening';
-      box.replaceChildren(core(), h('h2', null, live ? 'JE T’ÉCOUTE' : 'JE TRANSCRIS'), h('div.partial'),
-        live ? h('div.hints', null, hint('terminé', 'pour envoyer'), hint('annule', 'pour fermer')) : null,
-        h('div.choices.center', null, live ? button('cta', 'TERMINÉ', () => send('voice.toggle')) : null, button('mini', 'ANNULER', close)));
+      box.replaceChildren(core(), h('h2', null, live ? 'LISTENING' : 'TRANSCRIBING'), h('div.partial'),
+        live ? h('div.hints', null, hint('done', 'to send'), hint('cancel', 'to close')) : null,
+        h('div.choices.center', null, live ? button('cta', 'DONE', () => send('voice.toggle')) : null, button('mini', 'CANCEL', close)));
     }
     box.style.setProperty('--level', (v.level || 0) / 100);
     if (v.partial !== undefined) box.querySelector('.partial').textContent = v.partial;
@@ -85,10 +85,10 @@ const Voice = (() => {
     } else {
       box.hidden = false; f = null;
       if (v.state === 'listening' || v.state === 'transcribing') listening(v);
-      else if (v.state === 'cancelled') { box.replaceChildren(h('h2', null, 'ANNULÉ')); later = setTimeout(leave, 900); }
+      else if (v.state === 'cancelled') { box.replaceChildren(h('h2', null, 'CANCELLED')); later = setTimeout(leave, 900); }
       else if (v.state === 'error') {
-        box.replaceChildren(h('h2', null, 'DICTÉE'), h('div.red', null, v.error),
-          h('div.choices', null, button('cta', 'RÉESSAYER', () => send('voice.toggle')), button('mini', 'FERMER', close)));
+        box.replaceChildren(h('h2', null, 'DICTATION'), h('div.red', null, v.error),
+          h('div.choices', null, button('cta', 'TRY AGAIN', () => send('voice.toggle')), button('mini', 'CLOSE', close)));
       }
     }
     box.dataset.state = v.state;

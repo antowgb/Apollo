@@ -1,4 +1,4 @@
-"""Les outils d'Apollo, décrits à un seul endroit : le modèle local et l'agent lisent la même liste."""
+"""Apollo's tools, described in one place: the local model and the agent read the same list."""
 from dataclasses import dataclass, field
 
 import commands
@@ -6,14 +6,14 @@ import commands
 
 @dataclass
 class Tool:
-    run: object                      # run(étape) -> (réussi, réponse courte)
-    help: str                        # ce que le modèle lit
-    needs: tuple = ()                # champs obligatoires
-    may: tuple = ()                  # champs facultatifs
-    addressed: bool = False          # seulement si on a dit « Apollo » : jamais sur une phrase entendue à côté
-    confirm: object = field(default=None)  # confirm(étape) -> question à poser avant, ou None
-    reads: bool = False              # regarde sans rien changer : permis à tout moment dans la boucle
-    planned: bool = True             # proposé au premier découpage ; sinon, seulement dans la boucle
+    run: object                      # run(step) -> (succeeded, short reply)
+    help: str                        # what the model reads
+    needs: tuple = ()                # required fields
+    may: tuple = ()                  # optional fields
+    addressed: bool = False          # only if "Apollo" was said: never on an overheard sentence
+    confirm: object = field(default=None)  # confirm(step) -> question to ask first, or None
+    reads: bool = False              # looks without changing anything: allowed at any time in the loop
+    planned: bool = True             # offered in the first split; otherwise only in the loop
 
 
 def lazy(name):
@@ -29,42 +29,41 @@ def extra(name):
 
 FILE = ("query", "source", "all")
 TOOLS = {
-    "run_project": Tool(lazy("run_project"), "lancer un projet (simulateur, serveur). target=projet", ("target",)),
-    "stop_project": Tool(lazy("stop_project"), "arrêter son serveur. target=projet, ou « tout »", ("target",)),
-    "restart_project": Tool(lazy("restart_project"), "le relancer. target=projet", ("target",)),
-    "git_pull": Tool(lazy("git_pull"), "récupérer les commits d'un projet (git pull). target=projet", ("target",)),
-    "git_push": Tool(lazy("git_push"), "commit et push d'un projet (envoyer sur GitHub). target=projet", ("target",), addressed=True),
-    "open_project": Tool(lazy("open_project"), "ouvrir un projet. target=projet ; value=dossier, antigravity ou terminal", ("target",), ("value",)),
-    "open_folder": Tool(lazy("open_folder"), "ouvrir un dossier (Téléchargements, Documents, Images…). target=son nom", ("target",)),
-    "open_app": Tool(lazy("open_app"), "ouvrir une application. target=son nom", ("target",)),
-    "open_file": Tool(lazy("open_file"), "ouvrir un fichier. query=mots du nom (vide si « le dernier ») ; value=type (pdf, image, video, audio, document, vide) ; source=dossier", ("value",), FILE),
-    "move": Tool(lazy("move"), "déplacer des fichiers. query, value=type, source=départ, dest=arrivée ; all=true s'ils sont plusieurs", ("value", "dest"), FILE),
-    "rename": Tool(lazy("rename"), "renommer un fichier. query, source ; dest=nouveau nom", ("query", "dest"), ("source",)),
-    "trash": Tool(lazy("trash"), "mettre à la corbeille. query, value=type, source ; all", ("value",), FILE, addressed=True, confirm=lazy("trash_question")),
-    "undo": Tool(lazy("undo"), "annuler le dernier déplacement ou renommage"),
-    "volume": Tool(lazy("volume"), "value=up, down, mute (couper), unmute (rétablir) ou 0 à 100", ("value",)),
-    "brightness": Tool(lazy("brightness"), "value=up ou down", ("value",)),
-    "media": Tool(lazy("media"), "value=play, pause, next ou previous", ("value",)),
-    "wifi": Tool(lazy("wifi"), "value=on ou off", ("value",)),
-    "bluetooth": Tool(lazy("bluetooth"), "value=on ou off", ("value",)),
-    "lock": Tool(lazy("lock"), "verrouiller l'écran", addressed=True),
-    "screenshot": Tool(lazy("screenshot"), "capture d'écran"),
-    "info": Tool(None, "question sur le PC ou les projets. value=heure, batterie, disque, agents, projets, builds, apps ou quota", ("value",), reads=True),
-    "remind": Tool(extra("remind"), "minuteur ou rappel. value=durée en secondes, ou heure HH:MM (« +1 HH:MM » pour demain) ; query=quoi rappeler", ("value",), ("query",)),
-    "reminders": Tool(extra("reminders"), "lister les rappels, ou value=cancel pour les annuler", may=("value",)),
-    "calculate": Tool(extra("calculate"), "calcul. value=l'expression avec + - * /", ("value",)),
-    "search": Tool(extra("search"), "chercher sur internet. query=les mots", ("query",), addressed=True),
-    "open_site": Tool(extra("open_site"), "ouvrir un site. target=gmail, youtube, github, agenda, drive, google, app store connect ou linkedin", ("target",)),
-    "repo_state": Tool(extra("repo_state"), "état git d'un projet (modifié, à envoyer, à récupérer). target=projet. Pas pour savoir si son serveur tourne", ("target",), reads=True),
-    "project_status": Tool(lazy("project_status"), "dire si le serveur d'un projet tourne. target=projet", ("target",), reads=True, planned=False),
-    "find_files": Tool(lazy("find_files"), "chercher des fichiers. query=mots du nom ; value=type ; source=dossier, vide pour tous", ("query",), ("value", "source"), reads=True, planned=False),
-    "close_app": Tool(extra("close_app"), "fermer les fenêtres d'une application. target=son nom", ("target",), addressed=True),
-    "help": Tool(extra("help_"), "dire ce qu'Apollo sait faire", reads=True),
-    "answer": Tool(None, "répondre à une question sur ce qu'Apollo a fait, les projets ou le PC", reads=True),
-    "agent": Tool(None, "tout le reste qui est une vraie tâche (coder, écrire, chercher, analyser). target=projet s'il est nommé", may=("target",), addressed=True),
-    "unknown": Tool(None, "phrase sans demande, ou incompréhensible", addressed=True),
+    "run_project": Tool(lazy("run_project"), "start a project (simulator, server). target=project", ("target",)),
+    "stop_project": Tool(lazy("stop_project"), "stop its server. target=project, or \"tout\" for everything", ("target",)),
+    "restart_project": Tool(lazy("restart_project"), "restart it. target=project", ("target",)),
+    "git_pull": Tool(lazy("git_pull"), "pull a project's commits (git pull). target=project", ("target",)),
+    "git_push": Tool(lazy("git_push"), "commit and push a project (send to GitHub). target=project", ("target",), addressed=True),
+    "open_project": Tool(lazy("open_project"), "open a project. target=project ; value=dossier (folder), antigravity or terminal", ("target",), ("value",)),
+    "open_folder": Tool(lazy("open_folder"), "open a folder (Downloads, Documents, Pictures…). target=its name", ("target",)),
+    "open_app": Tool(lazy("open_app"), "open an application. target=its name", ("target",)),
+    "open_file": Tool(lazy("open_file"), "open a file. query=words of the name (empty for \"le dernier\" / \"the latest\") ; value=type (pdf, image, video, audio, document, empty) ; source=folder", ("value",), FILE),
+    "move": Tool(lazy("move"), "move files. query, value=type, source=from, dest=to ; all=true if there are several", ("value", "dest"), FILE),
+    "rename": Tool(lazy("rename"), "rename a file. query, source ; dest=new name", ("query", "dest"), ("source",)),
+    "trash": Tool(lazy("trash"), "move to the trash. query, value=type, source ; all", ("value",), FILE, addressed=True, confirm=lazy("trash_question")),
+    "undo": Tool(lazy("undo"), "undo the last move or rename"),
+    "volume": Tool(lazy("volume"), "value=up, down, mute, unmute or 0 to 100", ("value",)),
+    "brightness": Tool(lazy("brightness"), "value=up or down", ("value",)),
+    "media": Tool(lazy("media"), "value=play, pause, next or previous", ("value",)),
+    "wifi": Tool(lazy("wifi"), "value=on or off", ("value",)),
+    "bluetooth": Tool(lazy("bluetooth"), "value=on or off", ("value",)),
+    "lock": Tool(lazy("lock"), "lock the screen", addressed=True),
+    "screenshot": Tool(lazy("screenshot"), "take a screenshot"),
+    "info": Tool(None, "question about the PC or the projects. value=heure (time), batterie (battery), disque (disk), agents, projets (projects), builds, apps or quota", ("value",), reads=True),
+    "remind": Tool(extra("remind"), "timer or reminder. value=duration in seconds, or time HH:MM (\"+1 HH:MM\" for tomorrow) ; query=what to remind", ("value",), ("query",)),
+    "reminders": Tool(extra("reminders"), "list the reminders, or value=cancel to cancel them", may=("value",)),
+    "calculate": Tool(extra("calculate"), "calculation. value=the expression with + - * /", ("value",)),
+    "search": Tool(extra("search"), "search the internet. query=the words", ("query",), addressed=True),
+    "open_site": Tool(extra("open_site"), "open a website. target=gmail, youtube, github, agenda (calendar), drive, google, app store connect or linkedin", ("target",)),
+    "repo_state": Tool(extra("repo_state"), "git state of a project (modified, to push, to pull). target=project. Not to know whether its server is running", ("target",), reads=True),
+    "project_status": Tool(lazy("project_status"), "tell whether a project's server is running. target=project", ("target",), reads=True, planned=False),
+    "find_files": Tool(lazy("find_files"), "search for files. query=words of the name ; value=type ; source=folder, empty for all", ("query",), ("value", "source"), reads=True, planned=False),
+    "close_app": Tool(extra("close_app"), "close an application's windows. target=its name", ("target",), addressed=True),
+    "help": Tool(extra("help_"), "say what Apollo can do", reads=True),
+    "answer": Tool(None, "answer a question about what Apollo did, the projects or the PC", reads=True),
+    "agent": Tool(None, "anything else that is a real task (code, write, research, analyze). target=project if it is named", may=("target",), addressed=True),
+    "unknown": Tool(None, "sentence with no request, or impossible to understand", addressed=True),
 }
-
 
 def shape(name, tool):
     fields = {f: {"type": "boolean" if f == "all" else "string"} for f in (*tool.needs, *tool.may)}
@@ -72,14 +71,14 @@ def shape(name, tool):
             "required": ["action", *tool.needs, *(f for f in ("query",) if f in tool.may and name in NAMED)], "additionalProperties": False}
 
 
-NAMED = ("open_file", "move", "trash")  # « la facture », « le devis » : le mot qui désigne le fichier
+NAMED = ("open_file", "move", "trash")  # "la facture", "the quote": the word that designates the file
 LOOK = ("project_status", "repo_state", "info", "find_files")
 
 
 def choices(allowed, projects, retry=False):
-    """Un tour de boucle : regarder, faire une étape du plan telle quelle, ou finir."""
+    """One turn of the loop: look, do a planned step as it is, or finish."""
     def fixed(step):
-        """L'étape du plan, champs figés ; après un fichier introuvable, le dossier et le nom se corrigent."""
+        """The planned step, fields frozen; after a missing file, the folder and name may be corrected."""
         free = ("source", "query") if retry else ()
         fields = {k: {"type": "string"} if k in free else {"enum": [v]} for k, v in step.items()
                   if v not in ("", None) and k not in ("file", "paths", "day")}
@@ -96,10 +95,10 @@ def choices(allowed, projects, retry=False):
 
 
 def schema():
-    """La forme de réponse imposée au modèle : une à cinq étapes, chacune avec les champs de son outil."""
+    """The response shape imposed on the model: one to five steps, each with its tool's fields."""
     steps = {"type": "array", "minItems": 1, "maxItems": 5, "items": {"anyOf": [shape(n, t) for n, t in TOOLS.items() if t.planned]}}
     return {"type": "object", "properties": {"steps": steps}, "required": ["steps"]}
 
 
 def guide():
-    return "\n".join(f"- {name} : {tool.help}" for name, tool in TOOLS.items() if tool.planned)
+    return "\n".join(f"- {name}: {tool.help}" for name, tool in TOOLS.items() if tool.planned)

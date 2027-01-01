@@ -1,7 +1,7 @@
-"""La carte d'Apollo : elle reste tant qu'il écoute, et part dès qu'il faut redire « Apollo ».
+"""Apollo's card: it stays while Apollo listens, and leaves once you have to say "Apollo" again.
 
-Dessinée par l'extension GNOME (pastille sous la barre du haut). Sans l'extension à jour (elle ne se
-recharge qu'à la réouverture de session), un avis GNOME la remplace : « urgent » pour qu'il reste.
+Drawn by the GNOME extension (a pill under the top bar). Without the up-to-date extension (it only
+reloads at the next login), a GNOME notification replaces it: "urgent" so that it stays.
 """
 import shutil
 import subprocess
@@ -9,16 +9,16 @@ import threading
 
 from gi.repository import Gio, GLib
 
-LISTENING = "● J'écoute · « merci » pour fermer"
+LISTENING = "● Listening · say “done” or “thanks” to close"
 _lock = threading.RLock()
-_id = 0          # l'avis GNOME en cours
+_id = 0          # the current GNOME notification
 _listening = False
 _card = ("", "", "ok")
-_timer = 0       # fermeture prévue
+_timer = 0       # scheduled closing
 
 
 def pill(title, detail, tone, seconds):
-    """Vrai si l'extension a pris l'affichage."""
+    """True if the extension took over the display."""
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         bus.call_sync("org.gnome.Shell", "/org/apollo/Windows", "org.apollo.Windows", "Hud",
@@ -39,17 +39,17 @@ def draw(title, detail, tone, stay):
     global _id
     if pill(title, detail, tone, 0.0):
         return
-    # « urgent » : GNOME le laisse à l'écran jusqu'à ce qu'on le ferme.
+    # "urgent": GNOME leaves it on screen until it is closed.
     hints = {"urgency": GLib.Variant("y", 2 if stay else 1), "transient": GLib.Variant("b", not stay)}
     try:
         _id = bus_notify("Notify", "(susssasa{sv}i)",
                          ("Apollo", _id, "audio-input-microphone-symbolic", title, detail, [], hints, 0)).unpack()[0]
     except GLib.Error as exc:
-        print("avis:", exc.message, flush=True)
+        print("notice:", exc.message, flush=True)
 
 
 def later(seconds):
-    """Ferme la carte dans un moment, à la place de ce qui était prévu."""
+    """Closes the card in a while, replacing what was scheduled."""
     global _timer
     if _timer:
         GLib.source_remove(_timer)
@@ -80,49 +80,49 @@ def body(detail):
 
 
 def say(text, detail="", tone="ok"):
-    """Une réponse. Elle reste si on écoute encore, sinon quelques secondes."""
+    """An answer. It stays while still listening, otherwise for a few seconds."""
     global _card
     with _lock:
         _card = (text, detail, tone)
         draw(text, body(detail), tone, _listening)
-        if not _listening:  # « … » attend la réponse du modèle, qui la remplacera
+        if not _listening:  # "…" waits for the model's answer, which will replace it
             later(90 if tone == "work" else 8 if len(text + detail) > 60 else 3.5)
 
 
 def listening(seconds):
-    """La conversation est ouverte pour ce temps-là (0 : jusqu'à ce qu'on la ferme)."""
+    """The conversation is open for that long (0: until it is closed)."""
     global _listening
     with _lock:
         _listening = True
-        title, detail, tone = _card if _card[0] else ("J'écoute", "", "listen")
+        title, detail, tone = _card if _card[0] else ("Listening", "", "listen")
         draw(title, body(detail), tone, True)
         later(seconds)
 
 
 def quiet():
-    """Fin de conversation demandée : la réponse s'affiche un instant puis part."""
+    """End of conversation requested: the answer shows briefly then leaves."""
     global _listening
     with _lock:
         _listening = False
 
 
 def dictating():
-    """On parle : la carte reste, sans la mention « merci »."""
+    """You are speaking: the card stays, without the "thanks" mention."""
     global _listening, _card
     with _lock:
-        _listening, _card = False, ("À toi", "pause ou « terminé » · « annule »", "listen")
+        _listening, _card = False, ("Your turn", "pause or “done” · “cancel”", "listen")
         later(0)
         draw(*_card, True)
 
 
 def live(detail):
-    """Ce qu'Apollo entend, au fil de la phrase. Sans la pastille rien ne bouge : un avis clignoterait."""
+    """What Apollo hears, as the sentence goes. Without the pill nothing moves: a notification would flicker."""
     with _lock:
-        pill("À toi", detail, "listen", 0.0)
+        pill("Your turn", detail, "listen", 0.0)
 
 
 def ending():
-    """La dictée est finie : la carte part, sauf si une réponse arrive aussitôt."""
+    """Dictation is over: the card leaves, unless an answer arrives right away."""
     global _listening, _card
     with _lock:
         _listening, _card = False, ("", "", "ok")
@@ -137,12 +137,12 @@ def hide():
         close()
 
 
-_clicks = {}      # avis cliquable → quoi faire
+_clicks = {}      # clickable notification → what to do
 _clickable = False
 
 
 def clickable(title, detail, act):
-    """Un avis court : un clic dessus appelle act()."""
+    """A short notification: clicking it calls act()."""
     global _clickable
     try:
         if not _clickable:
@@ -155,18 +155,18 @@ def clickable(title, detail, act):
                 None, "org.freedesktop.Notifications", "ActionInvoked", None, None, Gio.DBusSignalFlags.NONE, invoked)
             _clickable = True
         shown = bus_notify("Notify", "(susssasa{sv}i)", ("Apollo", 0, "dialog-information-symbolic", title, detail,
-                           ["default", "Ouvrir"], {"transient": GLib.Variant("b", True)}, 0)).unpack()[0]
+                           ["default", "Open"], {"transient": GLib.Variant("b", True)}, 0)).unpack()[0]
         _clicks[shown] = act
     except GLib.Error as exc:
-        print("avis:", exc.message, flush=True)
+        print("notice:", exc.message, flush=True)
 
 
 def alarm(text):
-    """Minuteur ou rappel : reste à l'écran jusqu'à ce qu'on le ferme, avec un son."""
+    """Timer or reminder: stays on screen until closed, with a sound."""
     try:
         bus_notify("Notify", "(susssasa{sv}i)", ("Apollo", 0, "alarm-symbolic", f"⏰ {text}", "", [],
                                                {"urgency": GLib.Variant("y", 2)}, 0))
     except GLib.Error as exc:
-        print("avis:", exc.message, flush=True)
+        print("notice:", exc.message, flush=True)
     if shutil.which("canberra-gtk-play"):
         subprocess.Popen(["canberra-gtk-play", "-i", "alarm-clock-elapsed"], stderr=subprocess.DEVNULL)

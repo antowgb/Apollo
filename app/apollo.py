@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Apollo : une page web posée à la place du fond d'écran, avec le PC derrière.
+"""Apollo: a web page placed where the wallpaper is, with the PC behind it.
 
-La fenêtre ne se ferme jamais : « recharger » ne recharge que la page, et le fond GNOME
-reçoit la même image. L'interface n'envoie que des identifiants ; rien ne passe par un shell.
+The window never closes: "reload" only reloads the page, and the GNOME background
+receives the same picture. The interface only sends identifiers; nothing goes through a shell.
 """
 import os
 import sys
@@ -14,7 +14,7 @@ from gi.repository import Gio, GLib  # noqa: E402
 
 
 def extension_ready():
-    """Seule l'extension à jour sait placer une fenêtre Wayland au fond."""
+    """Only the up-to-date extension can put a Wayland window at the bottom."""
     try:
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         reply = bus.call_sync("org.gnome.Shell", "/org/apollo/Windows", "org.apollo.Windows", "Version",
@@ -27,7 +27,7 @@ def extension_ready():
 if __name__ == "__main__":
     host = os.environ.get("APOLLO_HOST")
     if not host and os.environ.get("WAYLAND_DISPLAY"):
-        # À l'ouverture de session, l'extension peut répondre après le démarrage d'Apollo.
+        # At login, the extension may answer after Apollo has started.
         for _ in range(40):
             if extension_ready():
                 host = "wayland"

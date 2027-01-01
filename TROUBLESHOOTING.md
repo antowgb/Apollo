@@ -24,13 +24,13 @@ The frozen fields given to the model left out `day`, so "yesterday's PDFs" could
 
 ## "Pull" was heard as "poule" or "pool"
 
-The recogniser is French and the word is English. « T'as bien pull ? » was then answered from the wrong action. `reflex.heard` rewrites these spellings before anything else reads the sentence.
+In a French sentence, the recogniser took the English word for a French one. « T'as bien pull ? » ("did you pull?") was then answered from the wrong action. `reflex.heard` rewrites these spellings before anything else reads the sentence.
 
-## Having to say « terminé » for everything
+## Having to say "done" for everything
 
-At first every longer request waited for « terminé ». It felt wrong, because that word should mean "stop listening". A finished request now runs after a silence, and only sentences being composed (a note, a task for the agent) wait.
+At first every longer request waited for the end word (« terminé »). It felt wrong, because that word should mean "stop listening". A finished request now runs after a silence, and only sentences being composed (a note, a task for the agent) wait.
 
-## « Arrête » could kill a coding agent
+## "Stop" could kill a coding agent
 
 An agent working inside a project folder can listen on a port, so it looked like the project's server. Processes named like agents and editors are now skipped.
 

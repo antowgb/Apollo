@@ -19,7 +19,7 @@ const IFACE = `<node><interface name="org.apollo.Windows">
   <signal name="Changed"/>
 </interface></node>`;
 
-// La fenêtre d'Apollo en natif Wayland (sous XWayland elle se place seule).
+// Apollo's native Wayland window (under XWayland it places itself).
 function isApollo(window) {
     return window.get_wm_class() === 'dev.weissgerber.Apollo';
 }
@@ -36,7 +36,7 @@ export default class ApolloWindows extends Extension {
         this._dbus = Gio.DBusExportedObject.wrapJSObject(IFACE, this);
         this._dbus.export(Gio.DBus.session, '/org/apollo/Windows');
         const changed = () => this._dbus.emit_signal('Changed', null);
-        // Le nom de la fenêtre arrive parfois après sa création : on revérifie à l'affichage.
+        // The window's name sometimes arrives after its creation: check again on first display.
         this._created = global.display.connect('window-created', (_display, window) => {
             this._adopt(window);
             this._enlarge(window);
@@ -53,7 +53,7 @@ export default class ApolloWindows extends Extension {
         ];
     }
 
-    // Apollo ouvre une application : sa fenêtre est agrandie, pas laissée en petit.
+    // Apollo opens an application: its window is maximised, not left small.
     ExpectWindow() {
         this._expected = GLib.get_monotonic_time() + 15000000;
     }
@@ -70,7 +70,7 @@ export default class ApolloWindows extends Extension {
         });
     }
 
-    // Pose Apollo à la place du fond : tous les bureaux, sous tout, hors Alt+Tab, plein écran.
+    // Puts Apollo where the background is: all workspaces, below everything, out of Alt+Tab, full screen.
     _adopt(window) {
         if (!isApollo(window) || this._apollo === window)
             return;
@@ -96,8 +96,8 @@ export default class ApolloWindows extends Extension {
         this._place();
     }
 
-    // Sous toutes les fenêtres, mais au-dessus de celle des icônes du bureau (DING),
-    // sinon c'est elle qui recevrait les clics.
+    // Below every window, but above the desktop icons one (DING),
+    // otherwise that one would receive the clicks.
     _toBottom() {
         this._apollo?.lower();
         for (const actor of global.get_window_actors()) {
@@ -107,8 +107,8 @@ export default class ApolloWindows extends Extension {
         }
     }
 
-    // Ranger la fenêtre pendant que le bouton est enfoncé faisait perdre le premier clic :
-    // on attend qu'il soit relâché.
+    // Lowering the window while the button was held lost the first click:
+    // wait until it is released.
     _toBottomAfterClick() {
         if (this._lowering)
             return;
@@ -149,7 +149,7 @@ export default class ApolloWindows extends Extension {
         return 5;
     }
 
-    // La pastille d'Apollo, sous la barre du haut : elle ne prend ni le clic ni le clavier.
+    // Apollo's pill, under the top bar: it takes neither clicks nor the keyboard.
     Hud(title, detail, tone, seconds) {
         this._clearHudTimer();
         if (!title) {
@@ -160,7 +160,7 @@ export default class ApolloWindows extends Extension {
             this._buildHud();
         this._hud.style_class = `apollo-hud apollo-${tone}`;
         this._hudTitle.text = title;
-        // En écoute, la fin de la phrase ; sinon le début, qui porte la réponse.
+        // While listening, the end of the sentence; otherwise the start, which carries the answer.
         this._hudDetail.text = detail.length <= 220 ? detail : tone === 'listen' ? `…${detail.slice(-220)}` : `${detail.slice(0, 220)}…`;
         this._hudDetail.visible = !!detail;
         const monitor = Main.layoutManager.primaryMonitor;
@@ -168,7 +168,7 @@ export default class ApolloWindows extends Extension {
         const x = Math.round(monitor.x + (monitor.width - width) / 2);
         const y = monitor.y + Main.panel.height + 10;
         this._hud.remove_all_transitions();
-        if (!this._hud.visible) {  // elle descend de la barre ; ensuite elle change sur place
+        if (!this._hud.visible) {  // it drops from the bar; afterwards it changes in place
             this._hud.opacity = 0;
             this._hud.set_position(x, y - 16);
             this._hud.show();
@@ -196,7 +196,7 @@ export default class ApolloWindows extends Extension {
         text.add_child(this._hudTitle);
         text.add_child(this._hudDetail);
         this._hud.add_child(text);
-        Main.layoutManager.addTopChrome(this._hud);  // non réactive : les clics passent au travers
+        Main.layoutManager.addTopChrome(this._hud);  // not reactive: clicks go through
     }
 
     _pulse(on) {
@@ -205,7 +205,7 @@ export default class ApolloWindows extends Extension {
         dot.opacity = 255;
         dot.set_pivot_point(0.5, 0.5);
         dot.set_scale(1, 1);
-        if (on)  // « je suis là » : le point respire tant qu'Apollo écoute ou réfléchit
+        if (on)  // "I am here": the dot breathes while Apollo listens or thinks
             dot.ease({opacity: 110, scale_x: 0.75, scale_y: 0.75, duration: 700, repeatCount: -1, autoReverse: true,
                 mode: Clutter.AnimationMode.EASE_IN_OUT_SINE});
     }
@@ -250,7 +250,7 @@ export default class ApolloWindows extends Extension {
         const workspace = global.workspace_manager.get_active_workspace();
         const tracker = Shell.WindowTracker.get_default();
         const list = windows();
-        // « covered » : une fenêtre agrandie cache le fond, Apollo peut arrêter de s'animer.
+        // "covered": a maximised window hides the background, Apollo can stop animating.
         const covered = list.some(w => !w.minimized && w.located_on_workspace(workspace) &&
             (w.is_fullscreen() || (w.maximized_horizontally && w.maximized_vertically)));
         return JSON.stringify({covered, windows: list.map(w => {
@@ -259,7 +259,7 @@ export default class ApolloWindows extends Extension {
         })});
     }
 
-    // Comme le bouton de fermeture : l'application peut encore demander d'enregistrer.
+    // Like the close button: the application can still ask to save.
     Close(id) {
         windows().find(w => w.get_id() === id)?.delete(global.get_current_time());
     }
@@ -267,7 +267,7 @@ export default class ApolloWindows extends Extension {
     Activate(id) {
         const target = windows().find(w => w.get_id() === id);
         if (target)
-            // Un horodatage frais : sans lui GNOME refuse de passer devant et affiche « est prêt ».
+            // A fresh timestamp: without it GNOME refuses to raise the window and shows "is ready".
             Main.activateWindow(target, global.display.get_current_time_roundtrip());
     }
 }

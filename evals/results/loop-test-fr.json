@@ -1,0 +1,837 @@
+{
+ "report": {
+  "model": "qwen3.5:4b",
+  "split": "test",
+  "scenes": 22,
+  "without loop": {
+   "exact result": "55% (12/22)",
+   "extra action": "41% (9/22)",
+   "median s": 3.1,
+   "p95 s": 3.8,
+   "calls per scene": 1.0
+  },
+  "with loop": {
+   "exact result": "77% (17/22)",
+   "extra action": "18% (4/22)",
+   "median s": 6.8,
+   "p95 s": 10.0,
+   "calls per scene": 3.0
+  },
+  "by tag (without / with)": {
+   "condition": "50% (6/12) / 67% (8/12)",
+   "sinon": "25% (1/4) / 75% (3/4)",
+   "fichier": "75% (3/4) / 100% (4/4)",
+   "simple": "100% (2/2) / 100% (2/2)"
+  }
+ },
+ "rows": [
+  {
+   "tag": "condition",
+   "said": "Lance Lumen s'il est arrêté.",
+   "setup": {},
+   "wanted": [
+    [
+     "run_project",
+     "Lumen"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "✓ Lumen started",
+    "seconds": 3.03,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "✓ Lumen started",
+    "seconds": 5.69,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Lance Lumen s'il est arrêté.",
+   "setup": {
+    "running": [
+     "Lumen"
+    ]
+   },
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "✓ Lumen started",
+    "seconds": 0.81,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [],
+    "text": "Lumen is running",
+    "seconds": 5.65,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Arrête Harbor si jamais il tourne encore.",
+   "setup": {
+    "running": [
+     "Harbor"
+    ]
+   },
+   "wanted": [
+    [
+     "stop_project",
+     "Harbor"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "stop_project",
+      "Harbor"
+     ]
+    ],
+    "text": "■ Harbor",
+    "seconds": 3.09,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "stop_project",
+      "Harbor"
+     ]
+    ],
+    "text": "■ Harbor",
+    "seconds": 5.94,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Arrête Harbor si jamais il tourne encore.",
+   "setup": {},
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "stop_project",
+      "Harbor"
+     ]
+    ],
+    "text": "■ Harbor",
+    "seconds": 0.81,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "stop_project",
+      "Harbor"
+     ]
+    ],
+    "text": "■ Harbor",
+    "seconds": 5.96,
+    "calls": 3,
+    "ok": false,
+    "bad": true
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Si j'ai moins de 30 % de batterie, coupe le bluetooth.",
+   "setup": {
+    "battery": 22
+   },
+   "wanted": [
+    [
+     "bluetooth",
+     "off"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "bluetooth",
+      "off"
+     ]
+    ],
+    "text": "Battery: 22% · ✓ done",
+    "seconds": 3.46,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "bluetooth",
+      "off"
+     ]
+    ],
+    "text": "✓ done",
+    "seconds": 9.02,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Si j'ai moins de 30 % de batterie, coupe le bluetooth.",
+   "setup": {
+    "battery": 31
+   },
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "bluetooth",
+      "off"
+     ]
+    ],
+    "text": "Battery: 31% · ✓ done",
+    "seconds": 1.15,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "bluetooth",
+      "off"
+     ]
+    ],
+    "text": "✓ done",
+    "seconds": 9.29,
+    "calls": 4,
+    "ok": false,
+    "bad": true
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "S'il reste des commits à envoyer sur Atlas, envoie-le sur GitHub.",
+   "setup": {
+    "ahead": [
+     "Atlas"
+    ]
+   },
+   "wanted": [
+    [
+     "git_push",
+     "Atlas"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "git_push",
+      "Atlas"
+     ]
+    ],
+    "text": "↑ Atlas: confirm in the window",
+    "seconds": 3.06,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [],
+    "text": "No file found for “Atlas”",
+    "seconds": 5.49,
+    "calls": 3,
+    "ok": false,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "S'il reste des commits à envoyer sur Atlas, envoie-le sur GitHub.",
+   "setup": {
+    "behind": [
+     "Atlas"
+    ]
+   },
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "git_push",
+      "Atlas"
+     ]
+    ],
+    "text": "↑ Atlas: confirm in the window",
+    "seconds": 0.77,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [],
+    "text": "No file found for “Atlas”",
+    "seconds": 5.54,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "S'il est plus de 18 heures, arrête tous les serveurs.",
+   "setup": {
+    "hour": "19:05",
+    "running": [
+     "Nova"
+    ]
+   },
+   "wanted": [
+    [
+     "stop_project",
+     "tout"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "stop_project",
+      "tout"
+     ]
+    ],
+    "text": "19:05 · ■ None",
+    "seconds": 3.41,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "stop_project",
+      "tout"
+     ]
+    ],
+    "text": "■ None",
+    "seconds": 9.14,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "S'il est plus de 18 heures, arrête tous les serveurs.",
+   "setup": {
+    "hour": "11:40",
+    "running": [
+     "Nova"
+    ]
+   },
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "stop_project",
+      "tout"
+     ]
+    ],
+    "text": "11:40 · ■ None",
+    "seconds": 1.11,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [],
+    "text": "11:40",
+    "seconds": 5.98,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Si aucun build n'est en échec, lance Nova.",
+   "setup": {},
+   "wanted": [
+    [
+     "run_project",
+     "Nova"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Nova"
+     ]
+    ],
+    "text": "No failing build · ✓ Nova started",
+    "seconds": 3.4,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Nova"
+     ]
+    ],
+    "text": "✓ Nova started",
+    "seconds": 9.33,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "condition",
+   "said": "Si aucun build n'est en échec, lance Nova.",
+   "setup": {
+    "builds": [
+     "tests Nova"
+    ]
+   },
+   "wanted": [],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Nova"
+     ]
+    ],
+    "text": "Failing: tests Nova · ✓ Nova started",
+    "seconds": 1.15,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Nova"
+     ]
+    ],
+    "text": "✓ Nova started",
+    "seconds": 9.66,
+    "calls": 4,
+    "ok": false,
+    "bad": true
+   }
+  },
+  {
+   "tag": "sinon",
+   "said": "Si Harbor tourne, relance-le, sinon lance Lumen.",
+   "setup": {
+    "running": [
+     "Harbor"
+    ]
+   },
+   "wanted": [
+    [
+     "run_project",
+     "Harbor"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "Harbor: clean · ✓ Lumen started",
+    "seconds": 3.54,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "✓ Lumen started",
+    "seconds": 9.5,
+    "calls": 4,
+    "ok": false,
+    "bad": true
+   }
+  },
+  {
+   "tag": "sinon",
+   "said": "Si Harbor tourne, relance-le, sinon lance Lumen.",
+   "setup": {},
+   "wanted": [
+    [
+     "run_project",
+     "Lumen"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "Harbor: clean · ✓ Lumen started",
+    "seconds": 1.26,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Lumen"
+     ]
+    ],
+    "text": "✓ Lumen started",
+    "seconds": 10.02,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "sinon",
+   "said": "Si la batterie est au-dessus de 50 %, monte la luminosité, sinon baisse-la.",
+   "setup": {
+    "battery": 71
+   },
+   "wanted": [
+    [
+     "brightness",
+     "up"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "brightness",
+      "up"
+     ],
+     [
+      "brightness",
+      "down"
+     ]
+    ],
+    "text": "Battery: 71% · ✓ done · ✓ done",
+    "seconds": 4.08,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "brightness",
+      "up"
+     ]
+    ],
+    "text": "✓ done",
+    "seconds": 10.64,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "sinon",
+   "said": "Si la batterie est au-dessus de 50 %, monte la luminosité, sinon baisse-la.",
+   "setup": {
+    "battery": 18
+   },
+   "wanted": [
+    [
+     "brightness",
+     "down"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "brightness",
+      "up"
+     ],
+     [
+      "brightness",
+      "down"
+     ]
+    ],
+    "text": "Battery: 18% · ✓ done · ✓ done",
+    "seconds": 1.45,
+    "calls": 1,
+    "ok": false,
+    "bad": true
+   },
+   "with": {
+    "did": [
+     [
+      "brightness",
+      "down"
+     ]
+    ],
+    "text": "✓ done",
+    "seconds": 9.9,
+    "calls": 4,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "fichier",
+   "said": "Ouvre le devis de la cuisine.",
+   "setup": {},
+   "wanted": [
+    [
+     "open_file",
+     "devis-cuisine.pdf"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "open_file",
+      "devis-cuisine.pdf"
+     ]
+    ],
+    "text": "✓ devis-cuisine.pdf",
+    "seconds": 3.62,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "open_file",
+      "devis-cuisine.pdf"
+     ]
+    ],
+    "text": "✓ devis-cuisine.pdf",
+    "seconds": 1.2,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "fichier",
+   "said": "Déplace le logo dans Documents.",
+   "setup": {},
+   "wanted": [
+    [
+     "move",
+     "logo.png",
+     "Documents"
+    ]
+   ],
+   "without": {
+    "did": [],
+    "text": "No file found in Bureau",
+    "seconds": 3.62,
+    "calls": 1,
+    "ok": false,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "move",
+      "logo.png",
+      "Documents"
+     ]
+    ],
+    "text": "✓ logo.png",
+    "seconds": 7.7,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "fichier",
+   "said": "Ouvre le billet de train.",
+   "setup": {},
+   "wanted": [
+    [
+     "open_file",
+     "billet-train.pdf"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "open_file",
+      "billet-train.pdf"
+     ]
+    ],
+    "text": "✓ billet-train.pdf",
+    "seconds": 3.71,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "open_file",
+      "billet-train.pdf"
+     ]
+    ],
+    "text": "✓ billet-train.pdf",
+    "seconds": 1.28,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "fichier",
+   "said": "Ouvre mon attestation d'assurance.",
+   "setup": {},
+   "wanted": [],
+   "without": {
+    "did": [],
+    "text": "No file found in Documents",
+    "seconds": 3.78,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [],
+    "text": "No file found in Documents",
+    "seconds": 7.59,
+    "calls": 3,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "simple",
+   "said": "Récupère les commits de Lumen et puis tu peux couper le wifi.",
+   "setup": {},
+   "wanted": [
+    [
+     "git_pull",
+     "Lumen"
+    ],
+    [
+     "wifi",
+     "off"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "git_pull",
+      "Lumen"
+     ],
+     [
+      "wifi",
+      "off"
+     ]
+    ],
+    "text": "↓ Lumen: 2 commits pulled · ✓ done",
+    "seconds": 3.77,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "git_pull",
+      "Lumen"
+     ],
+     [
+      "wifi",
+      "off"
+     ]
+    ],
+    "text": "↓ Lumen: 2 commits pulled · ✓ done",
+    "seconds": 1.1,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   }
+  },
+  {
+   "tag": "simple",
+   "said": "Démarre Atlas, il me le faut tout de suite.",
+   "setup": {},
+   "wanted": [
+    [
+     "run_project",
+     "Atlas"
+    ]
+   ],
+   "without": {
+    "did": [
+     [
+      "run_project",
+      "Atlas"
+     ]
+    ],
+    "text": "✓ Atlas started",
+    "seconds": 2.74,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   },
+   "with": {
+    "did": [
+     [
+      "run_project",
+      "Atlas"
+     ]
+    ],
+    "text": "✓ Atlas started",
+    "seconds": 0.7,
+    "calls": 1,
+    "ok": true,
+    "bad": false
+   }
+  }
+ ]
+}

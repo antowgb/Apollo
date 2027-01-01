@@ -1,7 +1,7 @@
-"""Ce qui tourne dans le terminal d'un projet : on l'arrête et on le relance sans ouvrir d'autre fenêtre.
+"""What runs in a project's terminal: it is stopped and restarted without opening another window.
 
-python3 runner.py <nom> <commande>. Entre deux lancements, Entrée relance et Ctrl+D ferme ; Apollo fait de
-même par un tube nommé.
+python3 runner.py <name> <command>. Between two runs, Enter restarts and Ctrl+D closes; Apollo does the
+same through a named pipe.
 """
 import os
 import select
@@ -20,7 +20,7 @@ def main(slug, command):
     os.mkfifo(pipe, 0o600)
     orders = os.open(pipe, os.O_RDWR | os.O_NONBLOCK)
     pid.write_text(str(os.getpid()))
-    signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C arrête la commande, pas le terminal
+    signal.signal(signal.SIGINT, lambda *_: None)  # Ctrl+C stops the command, not the terminal
     again = True
     try:
         while again:
@@ -28,7 +28,7 @@ def main(slug, command):
             subprocess.run(["bash", "-ic", command])
             reclaim()
             state.write_text("idle")
-            print("\n■ Arrêté. Dis « relance » ou appuie sur Entrée ; Ctrl+D ferme.", flush=True)
+            print("\n■ Stopped. Say “restart” or press Enter; Ctrl+D closes.", flush=True)
             again = wait(orders)
     finally:
         for path in (pid, state, pipe):
@@ -36,7 +36,7 @@ def main(slug, command):
 
 
 def reclaim():
-    """Reprend le clavier que le shell de la commande a pu garder."""
+    """Takes back the keyboard that the command's shell may have kept."""
     if not sys.stdin.isatty():
         return
     before = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
@@ -47,7 +47,7 @@ def reclaim():
 
 
 def wait(orders):
-    """Vrai pour relancer, faux pour fermer."""
+    """True to restart, false to close."""
     watched = [0, orders]
     while True:
         ready = select.select(watched, [], [])[0]

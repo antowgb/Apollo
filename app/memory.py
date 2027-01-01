@@ -1,8 +1,8 @@
-"""De quoi on parlait : le dernier projet, le dernier fichier, la demande d'avant. Oublié après dix minutes."""
+"""What we were talking about: the last project, the last file, the previous request. Forgotten after ten minutes."""
 import time
 
 FORGET = 600
-ASK = 30  # secondes pour répondre « oui » à une confirmation
+ASK = 30  # seconds to answer "yes" to a confirmation
 
 
 class Memory:
@@ -11,8 +11,8 @@ class Memory:
 
     def clear(self):
         self.project, self.file, self.said, self.steps, self.at = "", "", "", [], 0
-        self.waiting = None  # (étapes, demande, échéance)
-        self.reply = ""      # la dernière réponse, pour « répète »
+        self.waiting = None  # (steps, request, deadline)
+        self.reply = ""      # the last answer, for "repeat"
 
     def fresh(self):
         if self.at and time.time() - self.at > FORGET:
@@ -38,7 +38,7 @@ class Memory:
 
     def context(self):
         self.fresh()
-        parts = [f"dernier projet {self.project}" if self.project else "",
-                 f"dernier fichier {self.file}" if self.file else "",
-                 f"demande précédente « {self.said} »" if self.said else ""]
+        parts = [f"last project {self.project}" if self.project else "",
+                 f"last file {self.file}" if self.file else "",
+                 f"previous request \"{self.said}\"" if self.said else ""]
         return " ; ".join(p for p in parts if p)

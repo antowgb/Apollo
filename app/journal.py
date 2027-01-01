@@ -1,7 +1,7 @@
-"""L'historique de ce qui a été demandé à Apollo et de ce qu'il a fait, pour comprendre ses ratés.
+"""The history of what Apollo was asked and what it did, to understand its misses.
 
-Une ligne JSON par demande, sur ce PC seulement, sans le son. Ce qui se dit sans s'adresser à Apollo
-n'y entre pas. Effacer le fichier efface l'historique.
+One JSON line per request, on this PC only, without audio. What is said without addressing Apollo
+does not go in. Deleting the file erases the history.
 """
 import json
 import os
@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "apollo/historique.jsonl"
-MOST = 1_000_000  # octets ; au-delà on garde la moitié la plus récente
+MOST = 1_000_000  # bytes; beyond that keep the most recent half
 
 
 def add(heard="", **fields):
@@ -23,4 +23,4 @@ def add(heard="", **fields):
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
         FILE.chmod(0o600)
     except OSError as exc:
-        print("historique:", exc, flush=True)
+        print("history:", exc, flush=True)

@@ -16,7 +16,7 @@ if not os.path.exists(CONFIG_FILE):
 SKIP_DIRS = {".obsidian", ".trash", ".git", "node_modules"}
 TASK_RE = re.compile(r"^\s*[-*]\s+\[\s\]\s+(.+)$")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.+)$")
-PRIORITY_HEADING_RE = re.compile(r"(priorit|today|focus|action|t[aâ]che|next)", re.IGNORECASE)
+PRIORITY_HEADING_RE = re.compile(r"(priorit|today|focus|action|task|to.?do|t[aâ]che|aujourd|next)", re.IGNORECASE)  # English and French headings
 
 
 def load_config() -> dict:
@@ -78,8 +78,8 @@ def format_mtime(ts: float, today_date: datetime.date) -> str:
     if dt.date() == today_date:
         return dt.strftime("%H:%M")
     if dt.date() == today_date - datetime.timedelta(days=1):
-        return "hier"
-    return dt.strftime("%d/%m")
+        return "yesterday"
+    return f"{dt:%b} {dt.day}"
 
 
 def cmd_status(cfg: dict) -> dict:
@@ -96,7 +96,7 @@ def cmd_status(cfg: dict) -> dict:
     if not vault_raw or not vault.is_dir():
         return {
             "ok": False,
-            "error": "Vault introuvable",
+            "error": "Vault not found",
             "vault": vault_name,
             "daily_note": None,
             "tasks": [],
@@ -214,7 +214,7 @@ def cmd_open(cfg: dict, rel_path: str) -> int:
         subprocess.Popen(["xdg-open", uri], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return 0
     except Exception as exc:
-        print(f"Impossible d'ouvrir Obsidian: {exc}", file=sys.stderr)
+        print(f"Could not open Obsidian: {exc}", file=sys.stderr)
         return 1
 
 

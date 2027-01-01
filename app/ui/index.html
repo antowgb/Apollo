@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src file: data:; font-src file:">
@@ -13,7 +13,7 @@
 <header>
   <div class="chips">
     <div class="chip"><i id="dot" class="dot"></i><b class="brand">APOLLO</b></div>
-    <button id="wake" class="chip" type="button" role="switch" aria-checked="false" title="Dis « Apollo » pour dicter : le micro reste ouvert tant que c’est activé"><i></i><span class="mono">VEILLE VOCALE</span></button>
+    <button id="wake" class="chip" type="button" role="switch" aria-checked="false" title="Say “Apollo” to dictate: the microphone stays open while this is on"><i></i><span class="mono">WAKE WORD</span></button>
   </div>
   <div id="date" class="date"></div>
   <div class="stats mono"><span id="disk"></span></div>
@@ -21,17 +21,17 @@
 
 <main>
   <aside class="col left">
-    <section class="grow"><h2>PROJETS</h2><div id="projects" class="scroll"></div></section>
-    <section class="panel"><h2>LANCER</h2><div id="favorites" class="icons"></div>
-      <button class="cta" data-act="session">▶ DÉMARRER MA JOURNÉE</button></section>
+    <section class="grow"><h2>PROJECTS</h2><div id="projects" class="scroll"></div></section>
+    <section class="panel"><h2>LAUNCH</h2><div id="favorites" class="icons"></div>
+      <button class="cta" data-act="session">▶ START MY DAY</button></section>
   </aside>
 
   <div id="core">
     <div class="clock-box"><div id="clock">--:--</div><div id="greeting" class="mono"></div></div>
     <div class="spacer"></div>
     <div class="search">
-      <input id="q" type="text" placeholder="Demander à Apollo, chercher une app ou un projet…" autocomplete="off" spellcheck="false">
-      <button id="mic" type="button" title="Dicter un prompt (Super+J)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+      <input id="q" type="text" placeholder="Ask Apollo, search for an app or a project…" autocomplete="off" spellcheck="false">
+      <button id="mic" type="button" title="Dictate a prompt (Super+J)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
       <div id="results"></div>
     </div>
     <div id="running" class="icons running"></div>
@@ -40,8 +40,8 @@
 
   <aside class="col right">
     <section class="panel"><h2>AGENTS</h2><div id="agents"></div></section>
-    <section class="panel grow"><h2>EN LOCAL</h2><div id="local" class="scroll"></div></section>
-    <section class="panel" id="stats-panel" hidden><h2>MES APPS</h2><div id="stats"></div></section>
+    <section class="panel grow"><h2>LOCAL</h2><div id="local" class="scroll"></div></section>
+    <section class="panel" id="stats-panel" hidden><h2>MY APPS</h2><div id="stats"></div></section>
   </aside>
 </main>
 

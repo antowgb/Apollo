@@ -8,14 +8,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="${1:-}"
 MSG="${2:-}"
 
-# Les boutons passent un identifiant : aucun chemin n'est inséré dans une commande.
+# Buttons pass an identifier: no path is inserted into a command.
 if [[ "$REPO" == "--id" ]]; then
   REPO="$(jq -r --arg id "${2:-}" '.repos[] | select(.id == $id) | .path' "$CACHE_DIR/repos.json" 2>/dev/null || true)"
   MSG=""
 fi
 
 if [[ -z "$REPO" ]]; then
-  echo "Usage: $0 <repo_path> [message] | --id <identifiant>" >&2
+  echo "Usage: $0 <repo_path> [message] | --id <identifier>" >&2
   exit 1
 fi
 
@@ -52,28 +52,28 @@ fail_ship() {
   local raw_err="$1"
   local last_line
   last_line="$(printf '%s\n' "$raw_err" | awk 'NF {line=$0} END {print line}')"
-  [[ -z "$last_line" ]] && last_line="Erreur git inconnue"
+  [[ -z "$last_line" ]] && last_line="Unknown git error"
   if [[ "${#last_line}" -gt 58 ]]; then
     last_line="${last_line:0:55}..."
   fi
   save_state false "$last_line"
-  notify_user critical "Apollo — Échec de l'envoi ($(basename "$REPO"))" "$last_line"
+  notify_user critical "Apollo — Push failed ($(basename "$REPO"))" "$last_line"
   echo "$last_line" >&2
   exit 1
 }
 
 if [[ ! -d "$REPO" ]] || ! git -C "$REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  fail_ship "Dépôt Git introuvable: $REPO"
+  fail_ship "Git repository not found: $REPO"
 fi
 
-# symbolic-ref marche aussi avant le tout premier commit.
+# symbolic-ref also works before the very first commit.
 BRANCH="$(git -C "$REPO" symbolic-ref --quiet --short HEAD || echo "")"
 if [[ -z "$BRANCH" ]]; then
-  fail_ship "HEAD détaché: impossible de pusher"
+  fail_ship "Detached HEAD: cannot push"
 fi
 GIT_DIR_ABS="$(git -C "$REPO" rev-parse --absolute-git-dir)"
 if [[ -e "$GIT_DIR_ABS/MERGE_HEAD" || -d "$GIT_DIR_ABS/rebase-merge" || -d "$GIT_DIR_ABS/rebase-apply" ]]; then
-  fail_ship "Merge ou rebase déjà en cours"
+  fail_ship "A merge or rebase is already in progress"
 fi
 
 SECRET_NAME='(^|/)(\.env(\..+)?|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p8|p12|pfx|keystore|jks|mobileprovision)|[^/]*recovery[-_ ]?codes[^/]*|credentials[^/]*\.json|client_secret[^/]*\.json|service[-_]?account[^/]*\.json)$'
@@ -82,7 +82,7 @@ SECRET_TEXT='BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Z
 
 pending_status() { git -C "$REPO" -c core.quotePath=false status --porcelain -uall; }
 
-# Tout ce qui partirait : fichiers modifiés ou nouveaux, et commits pas encore poussés.
+# Everything that would leave: modified or new files, and commits not pushed yet.
 outgoing_files() {
   {
     git -C "$REPO" -c core.quotePath=false diff --name-only --diff-filter=d HEAD 2>/dev/null || true
@@ -100,38 +100,38 @@ if [[ -z "$BAD" ]]; then
   done <<<"$FILES"
 fi
 if [[ -z "$BAD" ]] && git -C "$REPO" log -p --pretty=format: HEAD --not --remotes 2>/dev/null | grep -E '^\+' | grep -E -e "$SECRET_TEXT" >/dev/null; then
-  BAD="un commit pas encore poussé"
+  BAD="a commit not pushed yet"
 fi
 if [[ -n "$BAD" ]]; then
-  fail_ship "Secret possible: $(head -n 1 <<<"$BAD")"
+  fail_ship "Possible secret: $(head -n 1 <<<"$BAD")"
 fi
 
 if [[ -z "$FILES" ]]; then
-  notify_user normal "Apollo" "Rien à envoyer ($(basename "$REPO"))."
+  notify_user normal "Apollo" "Nothing to push ($(basename "$REPO"))."
   exit 0
 fi
 
 if ! git -C "$REPO" remote get-url origin >/dev/null 2>&1 && ! git -C "$REPO" rev-parse "@{u}" >/dev/null 2>&1; then
-  fail_ship "Aucun remote origin/upstream configuré"
+  fail_ship "No origin/upstream remote configured"
 fi
 
-# Confirmation obligatoire, dans la fenêtre d'Apollo : elle propose aussi le message.
+# Mandatory confirmation, in Apollo's window: it also suggests the message.
 if [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
-  fail_ship "Confirmation impossible (pas d'écran)"
+  fail_ship "Cannot confirm (no display)"
 fi
 STATUS_BEFORE="$(pending_status)"
 DIALOG="${APOLLO_SHIP_DIALOG:-$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../app/ship.py}"
 CODE=0
 ANSWER="$("$DIALOG" "$REPO" "$BRANCH")" || CODE=$?
 if [[ "$CODE" == 2 ]]; then
-  notify_user normal "Apollo" "Envoi annulé ($(basename "$REPO"))."
+  notify_user normal "Apollo" "Push cancelled ($(basename "$REPO"))."
   exit 2
 elif [[ "$CODE" != 0 ]]; then
-  fail_ship "La fenêtre d'envoi n'a pas pu s'ouvrir"
+  fail_ship "The push window could not open"
 fi
-[[ -n "$MSG" ]] || MSG="${ANSWER:-Mise à jour}"
+[[ -n "$MSG" ]] || MSG="${ANSWER:-Update}"
 if [[ "$(pending_status)" != "$STATUS_BEFORE" ]]; then
-  fail_ship "Fichiers changés pendant la confirmation"
+  fail_ship "Files changed during confirmation"
 fi
 
 OUT=""
@@ -148,7 +148,7 @@ fi
 if git -C "$REPO" rev-parse --abbrev-ref --symbolic-full-name "@{u}" >/dev/null 2>&1; then
   if ! OUT="$(git -C "$REPO" pull --rebase --autostash 2>&1)"; then
     git -C "$REPO" rebase --abort >/dev/null 2>&1 || true
-    fail_ship "Conflit avec GitHub, rebase annulé"
+    fail_ship "Conflict with GitHub, rebase aborted"
   fi
   if ! OUT="$(git -C "$REPO" push 2>&1)"; then
     fail_ship "$OUT"
@@ -161,5 +161,5 @@ fi
 
 SHORT_HASH="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo "ok")"
 save_state true "$SHORT_HASH"
-notify_user normal "Apollo — Envoyé" "$(basename "$REPO") ($BRANCH) -> $SHORT_HASH"
+notify_user normal "Apollo — Pushed" "$(basename "$REPO") ($BRANCH) -> $SHORT_HASH"
 echo "$SHORT_HASH"

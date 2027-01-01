@@ -33,10 +33,24 @@ bind_voice_key() {
     if [[ "$current" == "@as []" || "$current" == "[]" ]]; then current="['$path']"; else current="${current%]*}, '$path']"; fi
     gsettings set "$schema" custom-keybindings "$current"
   fi
-  gsettings set "$schema.custom-keybinding:$path" name "Apollo Dictée"
+  gsettings set "$schema.custom-keybinding:$path" name "Apollo Dictation"
   gsettings set "$schema.custom-keybinding:$path" command "$HOME/.local/bin/cockpit voice"
   gsettings set "$schema.custom-keybinding:$path" binding "<Super>j"
-  echo "Raccourci Super+J configuré pour la dictée."
+  echo "Super+J shortcut set up for dictation."
+}
+
+bind_note_key() {
+  local schema="org.gnome.settings-daemon.plugins.media-keys" current
+  local path="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/apollo-note/"
+  current="$(gsettings get "$schema" custom-keybindings)"
+  if [[ "$current" != *"$path"* ]]; then
+    if [[ "$current" == "@as []" || "$current" == "[]" ]]; then current="['$path']"; else current="${current%]*}, '$path']"; fi
+    gsettings set "$schema" custom-keybindings "$current"
+  fi
+  gsettings set "$schema.custom-keybinding:$path" name "Apollo Note"
+  gsettings set "$schema.custom-keybinding:$path" command "$HOME/.local/bin/cockpit note"
+  gsettings set "$schema.custom-keybinding:$path" binding "<Super>i"
+  echo "Super+I shortcut set up for taking a note."
 }
 
 bind_keys() {
@@ -58,12 +72,13 @@ bind_keys() {
     gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$path" name "Cockpit Launcher"
     gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$path" command "$cmd"
     gsettings set "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$path" binding "<Super>space"
-    echo "Raccourci Super+Space configuré pour '$cmd'."
+    echo "Super+Space shortcut set up for '$cmd'."
     bind_voice_key
+    bind_note_key
   else
-    echo "Pour lier Super+Space sous Ubuntu GNOME, exécute :"
+    echo "To bind Super+Space on Ubuntu GNOME, run:"
     echo "  cockpit bind-keys --apply"
-    echo "(Attention: sous GNOME, Super+Space est parfois utilisé par 'switch-input-source'.)"
+    echo "(Note: on GNOME, Super+Space is sometimes used by 'switch-input-source'.)"
   fi
 }
 
@@ -77,8 +92,10 @@ case "${1:-status}" in
   voice)          signal_apollo SIGUSR2 ;;
   bind-keys)      bind_keys "${2:-}" ;;
   bind-voice)     bind_voice_key ;;
+  note)           shift; exec python3 "$(readlink -f "$(dirname "$APOLLO_APP")/notes.py")" "$@" ;;
+  bind-note)      bind_note_key ;;
   *)
-    echo "Usage: cockpit {start|stop|reload|status|launcher|voice|bind-keys [--apply]}" >&2
+    echo "Usage: cockpit {start|stop|reload|status|launcher|voice|note [text]|bind-keys [--apply]|bind-note}" >&2
     exit 1
     ;;
 esac

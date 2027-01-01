@@ -1,7 +1,7 @@
-"""Dictée mains libres : un ordre court part dès la pause ; le reste attend « terminé », « annule » jette.
+"""Hands-free dictation: a short order goes at the pause; the rest waits for "done" / "terminé", "cancel" / "annule" drops it.
 
-À chaque pause, ce qui a été dit est transcrit : à la fin, il n'y a plus rien à refaire. Tout se passe sur
-ce PC et le son n'est pas gardé.
+At each pause, what was said is transcribed: at the end there is nothing left to redo. Everything happens on
+this PC and the sound is not kept.
 """
 import queue
 import re
@@ -17,47 +17,48 @@ import voice_intent
 from voice_words import END
 from wake import Wake
 
-PAUSE = 4         # 0,4 s de silence : on transcrit ce qui a été dit
-SILENCE = 8       # 0,8 s : un ordre court reconnu part sans « terminé »
-DONE = 18         # 1,8 s : toute autre demande finie part aussi, sauf ce qui se rédige
-TAIL = 80         # au-delà de 30 s, seules les huit dernières secondes sont relues pour le mot de fin
-GUARD = 50        # cinq secondes pour dire « annule » avant l'envoi
-EMPTY = 900       # 90 s sans un mot : le micro se coupe
-NOTHING = 80      # « Apollo » puis huit secondes sans rien dire : on referme
-ABANDON = 600     # une minute de silence sans « terminé » : abandonné, rien n'est envoyé
-LONGEST = 6000    # 10 min : on arrête, sans rien envoyer tout seul
+PAUSE = 4         # 0.4 s of silence: what was said is transcribed
+SILENCE = 8       # 0.8 s: a recognized short order goes without "done"
+DONE = 18         # 1.8 s: any other finished request goes too, except what is being written out
+TAIL = 80         # past 30 s, only the last eight seconds are read again for the end word
+GUARD = 50        # five seconds to say "cancel" before sending
+EMPTY = 900       # 90 s without a word: the microphone closes
+NOTHING = 80      # "Apollo" then eight seconds of nothing: close again
+ABANDON = 600     # one minute of silence without "done": dropped, nothing is sent
+LONGEST = 6000    # 10 min: stop, without sending anything on its own
 
-# Ce qui s'adresse clairement à Antigravity : on montre le panneau. Le reste passe par le modèle local.
-AGENT = re.compile(r"^\W*(?:(?:hey|ok|dis)\W+)?(?:apollo\W+)?(?:demande\b|anti.?gravit"
-                   r"|(?:nouvel(?:le)?|reprends?|continue|lance|ouvre|d[ée]marre)\b.{0,30}?\b(?:discussion|conversation)\b)", re.I)
-CANCEL = re.compile(r"\bannul(?:e|é|er|ez)(?:\s+(?:tout|ça))?[\s.!…]*$", re.I)
+# What is clearly meant for Antigravity: show the panel. The rest goes through the local model.
+AGENT = re.compile(r"^\W*(?:(?:hey|ok|okay|dis|hi|hello)\W+)?(?:apollo\W+)?(?:demande\b|ask\b|anti.?gravit"
+                   r"|(?:nouvel(?:le)?|reprends?|continue|lance|ouvre|d[ée]marre|new|resume|start|launch|open)\b"
+                   r"(?!.{0,30}?\bmode\b).{0,30}?\b(?:discussion|conversation|chat)\b)", re.I)
+CANCEL = re.compile(r"\b(?:annul(?:e|é|er|ez)(?:\s+(?:tout|ça))?|cancel(?:\s+(?:that|it|everything|all))?|never\s?mind)[\s.!…]*$", re.I)
 
 
 class Voice:
     def __init__(self, show, act, front, engine, mic, memory):
         self.mic, self.memory = mic, memory
-        self.show = show  # show(dict) : pousse l'état vers la page
-        self.act = act    # act(phrase, noms, commande) : un ordre à exécuter sans panneau
-        self.front = front  # fait passer Apollo devant, quand il y a quelque chose à relire
+        self.show = show  # show(dict): pushes the state to the page
+        self.act = act    # act(sentence, names, command): an order to run without the panel
+        self.front = front  # brings Apollo to the front, when there is something to read over
         self.engine = engine
         self.lock = threading.Lock()
         self.stop = self.cancelled = None
-        self.active = False  # la dictée se sert du micro
-        self.listening = False  # on en est encore à écouter la demande
+        self.active = False  # dictation is using the microphone
+        self.listening = False  # still listening to the request
 
     def toggle(self, handover=None):
         with self.lock:
-            if self.listening and not handover:  # deuxième appui : on a fini de parler
+            if self.listening and not handover:  # second press: done talking
                 self.stop.set()
                 return
-            if self.cancelled:  # une proposition attendait encore : on recommence
+            if self.cancelled:  # a proposal was still waiting: start over
                 self.cancelled.set()
             self.stop, self.cancelled = threading.Event(), threading.Event()
             self.active = self.listening = True
             threading.Thread(target=self.session, args=(self.stop, self.cancelled, handover), daemon=True).start()
 
     def hold(self):
-        """On touche au panneau : plus d'envoi automatique."""
+        """The panel was touched: no more automatic sending."""
         with self.lock:
             if self.cancelled:
                 self.cancelled.set()
@@ -72,7 +73,7 @@ class Voice:
     def session(self, stop, cancelled, handover):
         held = False
         try:
-            sound = self.mic.acquire()  # « handover » : la veille l'écoutait déjà, la suite est dans la file
+            sound = self.mic.acquire()  # "handover": the wake listener was already hearing it, the rest is queued
             held = True
             prelude, levels = handover or ([], [])
             self.dictate(stop, cancelled, sound, list(prelude), list(levels), list(agents.projects()))
@@ -89,7 +90,7 @@ class Voice:
                     self.active = self.listening = False
 
     def dictate(self, stop, cancelled, sound, frames, levels, names):
-        woken = bool(frames)  # « Apollo » et la suite sont déjà là
+        woken = bool(frames)  # "Apollo" and what follows are already here
         spoken, fresh, quiet, partial, command = woken, woken, 0, "", None
         self.show({"state": "listening", "level": 0, "partial": ""})
         try:
@@ -111,7 +112,7 @@ class Voice:
                     if cancelled.is_set():
                         return
                     if CANCEL.search(partial):
-                        journal.add(partial, reponse="annulé")
+                        journal.add(partial, reponse="cancelled")
                         self.show({"state": "cancelled"})
                         return
                     if END.search(partial):
@@ -119,7 +120,7 @@ class Voice:
                     rest = reflex.WAKE.sub("", partial).strip()
                     if not rest and woken:
                         woken = False
-                        Wake.chime()  # « Apollo » seul, puis un silence : à toi
+                        Wake.chime()  # "Apollo" alone, then a silence: your turn
                     elif rest:
                         word = reflex.flat(rest)
                         if reflex.OPEN.fullmatch(word):
@@ -129,8 +130,8 @@ class Voice:
                         else:
                             command = reflex.plan(rest, names, self.memory)
                         if not command:
-                            brain.warm()  # le modèle servira : il se charge pendant qu'on finit
-                # « slow » : un ordre reconnu mais dont la fin est libre (un rappel, une recherche).
+                            brain.warm()  # the model will be needed: it loads while we finish
+                # "slow": a recognized order whose ending is free (a reminder, a search).
                 if command and not any(s.get("hold") for s in command):
                     slow = any(s.get("slow") for s in command)
                     if quiet == (DONE if slow else SILENCE) and not (slow and reflex.UNFINISHED.search(partial.strip())):
@@ -138,45 +139,45 @@ class Voice:
                 rest = reflex.WAKE.sub("", partial).strip()
                 if quiet == DONE and not command and not fresh and reflex.addressed(rest, names) and not reflex.waits(rest):
                     break
-                # Personne ne parle plus : ce qui traîne ne doit pas devenir un ordre.
+                # Nobody is talking any more: leftovers must not become an order.
                 nothing = spoken and not reflex.WAKE.sub("", partial).strip() and not fresh
                 if (nothing and quiet >= NOTHING) or quiet >= ABANDON:
                     if partial:
-                        journal.add(partial, reponse="abandonné après un silence")
+                        journal.add(partial, reponse="dropped after a silence")
                     self.show({"state": "off"})
                     return
         except queue.Empty:
-            raise RuntimeError("Micro indisponible") from None
+            raise RuntimeError("Microphone unavailable") from None
         if cancelled.is_set():
             return
         if len(frames) >= LONGEST and not stop.is_set():
-            self.show({"state": "error", "error": "Dix minutes sans « terminé » : rien n'est envoyé"})
+            self.show({"state": "error", "error": "Ten minutes without “done”: nothing is sent"})
             return
         self.listening = False
-        # Rien de neuf depuis la dernière pause : sa transcription est la bonne.
+        # Nothing new since the last pause: its transcription is the right one.
         said = partial if partial and not fresh and len(frames) < 300 else self.engine.text(frames)
         if cancelled.is_set():
             return
         if CANCEL.search(said):
-            journal.add(said, reponse="annulé")
+            journal.add(said, reponse="cancelled")
             self.show({"state": "cancelled"})
             return
-        closing = bool(END.search(said))  # « terminé » : après ça, il faut redire « Apollo »
+        closing = bool(END.search(said))  # "done": after that, "Apollo" must be said again
         said = reflex.WAKE.sub("", END.sub("", said)).strip()
         if not said and closing:
             self.show({"state": "off"})
             return
         if not said:
-            raise RuntimeError("Je n'ai rien entendu")
+            raise RuntimeError("I didn't hear anything")
         steps = reflex.plan(said, names, self.memory)
         if steps and steps[0]["action"] in ("chat", "close"):
             steps = None
         if steps or not AGENT.match(said):
             self.show({"state": "off"})
-            # À part : le micro est rendu tout de suite, on peut parler pendant que ça s'exécute.
+            # In its own thread: the microphone is freed at once, one can talk while it runs.
             threading.Thread(target=self.act, args=(said, names, steps, False, closing), daemon=True).start()
             return
-        journal.add(said, par="panneau", reponse="proposé à Antigravity")
+        journal.add(said, par="panneau", reponse="proposed to Antigravity")
         self.front()
         proposal = self.proposal(said, names)
         proposal["auto"] = len(frames) < LONGEST and not proposal["unknown"]
@@ -185,8 +186,8 @@ class Voice:
             self.guard(cancelled, sound, levels, proposal["at"])
 
     def guard(self, cancelled, sound, levels, at):
-        """Quelques secondes pour dire « annule », puis la page envoie."""
-        # Un « annule » dit pendant la transcription compte aussi : rien de ce qui attend n'est jeté.
+        """A few seconds to say "cancel", then the page sends."""
+        # A "cancel" said during transcription counts too: nothing that is waiting gets thrown away.
         wait = sound.qsize() + GUARD
         frames, fresh, quiet = [], False, 0
         while len(frames) < wait or (fresh and len(frames) < wait + GUARD):
@@ -204,6 +205,6 @@ class Voice:
             self.show({"state": "go", "at": at})
 
     def proposal(self, said, names):
-        """Ce qu'Apollo a compris."""
+        """What Apollo understood."""
         found = voice_intent.parse(said, names)
         return {"state": "ready", "heard": said, "projects": names, **found, "at": time.time()}

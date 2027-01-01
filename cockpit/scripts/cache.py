@@ -1,4 +1,4 @@
-"""Résultat gardé une heure : les appels réseau restent rares, même si Apollo redemande souvent."""
+"""Result kept for an hour: network calls stay rare, even if Apollo asks often."""
 import json
 import os
 import time
@@ -7,8 +7,8 @@ CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cac
 
 
 def hourly(name, stamp, build, age=3600):
-    """`stamp` change quand il faut recalculer avant l'heure (clés modifiées, nouveau commit).
-    `build` rend None quand la source est injoignable : on garde l'ancien résultat et on réessaie."""
+    """`stamp` changes when a recalculation is needed before the hour is up (changed keys, new commit).
+    `build` returns None when the source is unreachable: keep the old result and retry."""
     path = f"{CACHE}/{name}.json"
     old = {}
     try:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Chiffres des applications, lus sur App Store Connect (lecture seule), une fois par jour.
+"""App figures, read from App Store Connect (read only), once a day.
 
-La clé .p8 va dans ~/.config/apollo/ et les identifiants dans ~/.config/apollo/keys.json (hors du dépôt).
+The .p8 key goes in ~/.config/apollo/ and the identifiers in ~/.config/apollo/keys.json (outside the repository).
 """
 import csv
 import datetime
@@ -22,11 +22,11 @@ FOLDER = os.path.expanduser("~/.config/apollo")
 KEYS = FOLDER + "/keys.json"
 TEMPLATE = {"appstore": {"issuer_id": "", "vendor_number": "", "key_id": "", "key_file": ""}}
 BASE = "https://api.appstoreconnect.apple.com/v1"
-flaky = []  # lectures ratées pour une raison passagère
+flaky = []  # reads that failed for a temporary reason
 
 
 def call(url, token, raw=False):
-    """L'erreur ne contient jamais la clé. 404 sur un rapport : pas de ventes ce jour-là."""
+    """The error never contains the key. 404 on a report: no sales that day."""
     req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token, "User-Agent": "Apollo",
                                                "Accept": "application/a-gzip" if raw else "application/json"})
     try:
@@ -37,34 +37,34 @@ def call(url, token, raw=False):
             return None
         if exc.code == 429 or exc.code >= 500:
             flaky.append(exc.code)
-        why = {401: "clé refusée", 403: "droits insuffisants", 429: "trop de demandes"}.get(exc.code, f"erreur {exc.code}")
+        why = {401: "key rejected", 403: "insufficient rights", 429: "too many requests"}.get(exc.code, f"error {exc.code}")
         raise RuntimeError(why) from None
     except (OSError, ValueError):
         flaky.append(url)
-        raise RuntimeError("injoignable") from None
+        raise RuntimeError("unreachable") from None
 
 
-STATES = {"READY_FOR_SALE": ("En ligne", "ok"), "READY_FOR_DISTRIBUTION": ("En ligne", "ok"),
-          "WAITING_FOR_REVIEW": ("En attente de validation", "wait"), "IN_REVIEW": ("En validation", "wait"),
-          "PENDING_DEVELOPER_RELEASE": ("Validée, à publier", "wait"), "PREPARE_FOR_SUBMISSION": ("En préparation", ""),
-          "REJECTED": ("Refusée", "bad"), "METADATA_REJECTED": ("Fiche refusée", "bad"), "INVALID_BINARY": ("Binaire invalide", "bad"),
-          "DEVELOPER_REJECTED": ("Retirée par toi", "")}
+STATES = {"READY_FOR_SALE": ("Live", "ok"), "READY_FOR_DISTRIBUTION": ("Live", "ok"),
+          "WAITING_FOR_REVIEW": ("Waiting for review", "wait"), "IN_REVIEW": ("In review", "wait"),
+          "PENDING_DEVELOPER_RELEASE": ("Approved, to release", "wait"), "PREPARE_FOR_SUBMISSION": ("In preparation", ""),
+          "REJECTED": ("Rejected", "bad"), "METADATA_REJECTED": ("Metadata rejected", "bad"), "INVALID_BINARY": ("Invalid binary", "bad"),
+          "DEVELOPER_REJECTED": ("Withdrawn by you", "")}
 
 
 def key_of(conf):
-    """Le fichier .p8 et son identifiant : Apple le met dans le nom, AuthKey_XXXXXXXXXX.p8."""
+    """The .p8 file and its identifier: Apple puts it in the name, AuthKey_XXXXXXXXXX.p8."""
     path = os.path.expanduser(conf.get("key_file") or "")
     if not os.path.isfile(path):
-        path = max(glob.glob(FOLDER + "/*.p8"), key=os.path.getmtime, default="")  # la dernière déposée
+        path = max(glob.glob(FOLDER + "/*.p8"), key=os.path.getmtime, default="")  # the latest one dropped there
     named = re.search(r"AuthKey_([A-Z0-9]+)\.p8$", path)
     return path, conf.get("key_id") or (named[1] if named else "")
 
 
-DAYS = 14  # la courbe ; les chiffres affichés portent sur les 7 derniers jours
+DAYS = 14  # the curve; the figures shown cover the last 7 days
 
 
 def report(token, vendor, day):
-    """Les lignes utiles d'un jour, gardées sur disque : un rapport publié ne change plus."""
+    """The useful rows of a day, kept on disk: a published report no longer changes."""
     path = f"{CACHE}/sales/{day}.json"
     try:
         with open(path, encoding="utf-8") as f:
@@ -79,7 +79,7 @@ def report(token, vendor, day):
     for row in csv.DictReader(io.StringIO(gzip.decompress(data).decode("utf-8")), delimiter="\t"):
         sku = (row.get("Parent Identifier") or "").strip() or (row.get("SKU") or "").strip()
         units = float(row.get("Units") or 0)
-        first = bool(re.fullmatch(r"F?1[A-Z-]*", row.get("Product Type Identifier", "")))  # premier téléchargement
+        first = bool(re.fullmatch(r"F?1[A-Z-]*", row.get("Product Type Identifier", "")))  # first download
         rows.append([sku, units if first else 0, units * float(row.get("Developer Proceeds") or 0),
                      (row.get("Currency of Proceeds") or "").strip()])
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -89,20 +89,20 @@ def report(token, vendor, day):
 
 
 def sales(token, vendor, store, ids):
-    """Téléchargements par jour et revenus de la semaine. Sans droit sur les ventes : None, rien à afficher."""
-    published = []  # (date, lignes), du plus ancien au plus récent
+    """Downloads per day and revenue for the week. Without access to sales: None, nothing to show."""
+    published = []  # (date, rows), oldest first
     try:
         for back in range(DAYS, 0, -1):
             day = datetime.date.today() - datetime.timedelta(days=back)
             rows = report(token, vendor, day)
             if rows is None and back == 1:
-                continue  # le rapport d'hier n'est pas encore publié : pas de faux zéro
+                continue  # yesterday's report is not published yet: no false zero
             published.append((str(day), [r for r in rows or [] if ids.get(r[0])]))
     except (RuntimeError, OSError, ValueError):
         return None
     daily = [round(sum(r[1] for r in rows)) for _, rows in published]
     money, per_app = {}, {}
-    for _, rows in published[-7:]:  # les mêmes 7 jours pour le total et pour chaque app
+    for _, rows in published[-7:]:  # the same 7 days for the total and for each app
         for sku, units, gain, currency in rows:
             per_app[ids[sku]] = per_app.get(ids[sku], 0) + units
             if gain:
@@ -114,7 +114,7 @@ def sales(token, vendor, store, ids):
 
 
 def rating(token, app, row):
-    """Note moyenne et nombre d'avis écrits (les 200 derniers), et le plus récent."""
+    """Average rating and number of written reviews (the last 200), and the most recent one."""
     reviews = call(f"{BASE}/apps/{app}/customerReviews?sort=-createdDate&limit=200", token)["data"]
     if not reviews:
         return
@@ -124,8 +124,8 @@ def rating(token, app, row):
                review=f"{'★' * a.get('rating', 0)} {a.get('title') or a.get('body') or ''}".strip())
 
 
-# Impressions et conversion : les rapports « Analytics » d'Apple. Une demande par application, faite une
-# seule fois avec une clé Admin (--activer), puis des fichiers quotidiens avec 24 à 48 h de retard.
+# Impressions and conversion: Apple's "Analytics" reports. One request per app, made only once with
+# an Admin key (--enable), then daily files with a 24 to 48 h delay.
 REPORTS = (("APP_STORE_ENGAGEMENT", "Discovery and Engagement", "Event", "Impression", "impressions"),
            ("COMMERCE", "Downloads", "Download Type", "First-time Download", "downloads"))
 
@@ -138,7 +138,7 @@ def pages(url, token):
 
 
 def segment_rows(token, instance, column, wanted):
-    """Total par date d'une instance ; gardé sur disque, une instance publiée ne change plus."""
+    """Total per date for an instance; kept on disk, a published instance no longer changes."""
     path = f"{CACHE}/analytics/{instance}.json"
     try:
         with open(path, encoding="utf-8") as f:
@@ -147,7 +147,7 @@ def segment_rows(token, instance, column, wanted):
         pass
     days = {}
     for segment in pages(f"{BASE}/analyticsReportInstances/{instance}/segments", token):
-        # Adresse de téléchargement signée : elle ne reçoit pas la clé.
+        # Signed download address: it does not receive the key.
         with urllib.request.urlopen(segment["attributes"]["url"], timeout=30) as r:
             text = gzip.decompress(r.read()).decode("utf-8")
         for row in csv.DictReader(io.StringIO(text), delimiter="\t"):
@@ -160,7 +160,7 @@ def segment_rows(token, instance, column, wanted):
 
 
 def funnel(token, app):
-    """Impressions et premiers téléchargements par jour, sur la dernière semaine publiée. {} : rien encore."""
+    """Impressions and first downloads per day, over the last published week. {}: nothing yet."""
     asked = [r for r in pages(f"{BASE}/apps/{app}/analyticsReportRequests?filter[accessType]=ONGOING", token)
              if not r["attributes"].get("stoppedDueToInactivity")]
     if not asked:
@@ -206,8 +206,8 @@ def build(conf):
         token = token_for(conf, path, key_id)
         listed = call(BASE + "/apps?limit=50", token).get("data", [])
     except (RuntimeError, OSError, ValueError, ImportError) as exc:
-        print(f"App Store : {type(exc).__name__} {exc if isinstance(exc, RuntimeError) else ''}", file=sys.stderr)
-        return None  # hors ligne au démarrage, par exemple : ne pas garder un résultat vide une heure
+        print(f"App Store: {type(exc).__name__} {exc if isinstance(exc, RuntimeError) else ''}", file=sys.stderr)
+        return None  # offline at startup, for instance: do not keep an empty result for an hour
     for app in listed:
         name = app["attributes"]["name"]
         ids[app["attributes"].get("sku", "")] = name
@@ -227,14 +227,14 @@ def build(conf):
         try:
             row.update(funnel(token, app["id"]))
         except (RuntimeError, KeyError, OSError, ValueError) as exc:
-            print(f"Analytics {name} : {exc}", file=sys.stderr)
+            print(f"Analytics {name}: {exc}", file=sys.stderr)
     found = sales(token, conf["vendor_number"], store, ids) if conf.get("vendor_number") else None
     apps = sorted(store.values(), key=lambda r: (-r.get("downloads", 0), r["name"].lower()))
     return {"apps": apps, **({"sales": found} if found else {}), **({"partial": True} if flaky else {})}
 
 
 def enable():
-    """À lancer une fois, avec une clé Admin : demande à Apple les rapports quotidiens de chaque app."""
+    """Run once, with an Admin key: asks Apple for the daily reports of each app."""
     with open(KEYS, encoding="utf-8") as f:
         conf = json.load(f)["appstore"]
     path, key_id = key_of(conf)
@@ -247,11 +247,11 @@ def enable():
                                      headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
         try:
             urllib.request.urlopen(req, timeout=20).close()
-            print(f"{name} : activé")
+            print(f"{name}: enabled")
         except urllib.error.HTTPError as exc:
-            why = {403: "il faut une clé Admin", 409: "déjà activé"}.get(exc.code, f"erreur {exc.code}")
-            print(f"{name} : {why}")
-    print("Les premiers chiffres arrivent dans 24 à 48 h.")
+            why = {403: "an Admin key is required", 409: "already enabled"}.get(exc.code, f"error {exc.code}")
+            print(f"{name}: {why}")
+    print("The first figures arrive in 24 to 48 hours.")
 
 
 def main():
@@ -268,10 +268,10 @@ def main():
     conf = conf.get("appstore") or {}
     path = key_of(conf)[0]
     stamp = max(os.path.getmtime(KEYS), os.path.getmtime(path) if path else 0)
-    # Une fois par jour : à la première lecture de la journée (ou si les clés changent).
+    # Once a day: on the first read of the day (or if the keys change).
     data = hourly("stats", f"{stamp}:{datetime.date.today()}", lambda: build(conf), age=86400)
     print(json.dumps({"apps": [], **data}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    enable() if "--activer" in sys.argv else main()
+    enable() if {"--enable", "--activer"} & set(sys.argv) else main()  # --activer: former French name

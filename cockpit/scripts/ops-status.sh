@@ -37,9 +37,9 @@ notify_user() {
 }
 
 confirm_kill() {
-  command -v zenity >/dev/null 2>&1 || { notify_user "Apollo" "Confirmation impossible (zenity requis)"; return 1; }
-  zenity --question --no-markup --width=420 --title="Apollo — Confirmer" --text="$1" \
-    --ok-label="Arrêter" --cancel-label="Annuler" --default-cancel 2>/dev/null
+  command -v zenity >/dev/null 2>&1 || { notify_user "Apollo" "Cannot confirm (zenity required)"; return 1; }
+  zenity --question --no-markup --width=420 --title="Apollo — Confirm" --text="$1" \
+    --ok-label="Stop" --cancel-label="Cancel" --default-cancel 2>/dev/null
 }
 
 ACTION="${1:-status}"
@@ -173,31 +173,31 @@ PY
   logs)
     cid="${2:-}"
     [[ -z "$cid" ]] && exit 1
-    run_in_terminal bash -lc "podman logs -f --tail 100 '$cid'; echo ''; read -rp 'Fermer...' _"
+    run_in_terminal bash -lc "podman logs -f --tail 100 '$cid'; echo ''; read -rp 'Press Enter to close...' _"
     ;;
   restart)
     cid="${2:-}"
     [[ -z "$cid" ]] && exit 1
     if podman restart "$cid" >/dev/null 2>&1; then
-      notify_user "Podman" "Conteneur redémarré: ${cid:0:8}"
+      notify_user "Podman" "Container restarted: ${cid:0:8}"
     else
-      notify_user "Podman — Erreur" "Échec restart: ${cid:0:8}"
+      notify_user "Podman — Error" "Restart failed: ${cid:0:8}"
     fi
     ;;
   kill)
     cid="${2:-}"
     [[ -z "$cid" ]] && exit 1
-    confirm_kill "Arrêter le conteneur ${cid:0:12} ?" || exit 0
+    confirm_kill "Stop container ${cid:0:12}?" || exit 0
     if podman stop -t 5 "$cid" >/dev/null 2>&1; then
-      notify_user "Podman" "Conteneur arrêté: ${cid:0:8}"
+      notify_user "Podman" "Container stopped: ${cid:0:8}"
     else
-      notify_user "Podman — Erreur" "Échec stop: ${cid:0:8}"
+      notify_user "Podman — Error" "Stop failed: ${cid:0:8}"
     fi
     ;;
   proc-logs)
     pid="${2:-}"
     [[ -z "$pid" ]] && exit 1
-    run_in_terminal bash -lc "ps -fp '$pid'; echo '--- CWD ---'; readlink -f /proc/'$pid'/cwd 2>/dev/null || true; echo '--- CMDLINE ---'; tr '\0' ' ' </proc/'$pid'/cmdline 2>/dev/null || true; echo ''; read -rp 'Entrée pour fermer...' _"
+    run_in_terminal bash -lc "ps -fp '$pid'; echo '--- CWD ---'; readlink -f /proc/'$pid'/cwd 2>/dev/null || true; echo '--- CMDLINE ---'; tr '\0' ' ' </proc/'$pid'/cmdline 2>/dev/null || true; echo ''; read -rp 'Press Enter to close...' _"
     ;;
   proc-kill)
     pid="${2:-}"
@@ -206,10 +206,10 @@ PY
     [[ "$pid" =~ ^[0-9]+$ ]] || exit 1
     args="$(ps -p "$pid" -o args= 2>/dev/null || true)"
     if [[ "$args" == *"/usr/lib/claude-desktop/"* ]]; then
-      notify_user "Apollo — Refusé" "L'application Claude est protégée"
-    elif [[ "$owner" == "$USER" ]] && confirm_kill "Arrêter le processus $pid ?"$'\n\n'"${args:0:160}"; then
+      notify_user "Apollo — Refused" "The Claude app is protected"
+    elif [[ "$owner" == "$USER" ]] && confirm_kill "Stop process $pid?"$'\n\n'"${args:0:160}"; then
       kill -TERM "$pid" 2>/dev/null || true
-      notify_user "Processus arrêté" "SIGTERM envoyé au PID $pid"
+      notify_user "Process stopped" "SIGTERM sent to PID $pid"
     fi
     ;;
   *)

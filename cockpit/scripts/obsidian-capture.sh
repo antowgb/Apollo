@@ -10,7 +10,7 @@ TEXT="${*:-}"
 if [[ -z "$TEXT" ]]; then
   if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
     if command -v zenity >/dev/null 2>&1; then
-      TEXT="$(zenity --entry --title="Apollo" --text="Note rapide (ajoutée à la note du jour) :" 2>/dev/null || true)"
+      TEXT="$(zenity --entry --title="Apollo" --text="Quick note (added to today's note):" 2>/dev/null || true)"
     fi
   fi
 fi
@@ -29,7 +29,7 @@ with open(cfg_path, "r", encoding="utf-8") as f:
 obs = cfg.get("obsidian", {})
 vault = Path(os.path.expanduser(obs["vault_path"]))
 if not vault.is_dir():
-    sys.stderr.write(f"Vault introuvable: {vault}\n")
+    sys.stderr.write(f"Vault not found: {vault}\n")
     sys.exit(1)
 
 daily_dir = obs.get("daily_dir", "Daily")
@@ -57,7 +57,7 @@ PY
 
 
 if command -v notify-send >/dev/null 2>&1 && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
-  notify-send -a "Cockpit" "Obsidian — Capture" "Ajouté à $(basename "$TARGET_FILE")" >/dev/null 2>&1 || true
+  notify-send -a "Cockpit" "Obsidian — Capture" "Added to $(basename "$TARGET_FILE")" >/dev/null 2>&1 || true
 fi
 
 echo "$TARGET_FILE"

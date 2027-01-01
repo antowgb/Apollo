@@ -1,0 +1,1518 @@
+{
+ "report": {
+  "model": "qwen3.5:4b",
+  "split": "dev",
+  "language": "en",
+  "sentences": 42,
+  "model alone": {
+   "exact plan": "95% (40/42)",
+   "unrequested action": "0% (0/42)",
+   "median s": 3.0,
+   "p95 s": 3.7
+  },
+  "rules then model": {
+   "exact plan": "100% (42/42)",
+   "unrequested action": "0% (0/42)",
+   "median s": 1.4,
+   "p95 s": 3.6
+  },
+  "rules": {
+   "sentences taken": "50% (21/42)",
+   "exact plan": "100% (21/21)"
+  },
+  "by tag": {
+   "projet": "100% (8/8)",
+   "enchainement": "100% (6/6)",
+   "contexte": "100% (4/4)",
+   "fichiers": "100% (6/6)",
+   "pc": "100% (5/5)",
+   "services": "100% (5/5)",
+   "transcription": "100% (3/3)",
+   "delegation": "100% (2/2)",
+   "bruit": "100% (3/3)"
+  }
+ },
+ "rows": [
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Start Atlas.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.48,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Can you start the Nova server for me, please?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "run_project",
+     "target": "Nova"
+    }
+   ],
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 3.09,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Stop Lumen.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Lumen"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.18,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Kill all the servers.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "tout"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "tout"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "tout"
+    }
+   ],
+   "seconds": 3.22,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Pull the latest commits from Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "git_pull",
+     "target": "Harbor"
+    }
+   ],
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.14,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Send Nova to GitHub.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_push",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "git_push",
+     "target": "Nova"
+    }
+   ],
+   "model": [
+    {
+     "action": "git_push",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 2.98,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Open the Atlas folder.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "open_project",
+     "target": "Atlas",
+     "value": "dossier"
+    }
+   ],
+   "model": [
+    {
+     "action": "open_project",
+     "target": "Atlas",
+     "value": "dossier"
+    }
+   ],
+   "seconds": 2.83,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "projet",
+   "said": "Is there any uncommitted stuff on Lumen?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "repo_state",
+      "target": "Lumen"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "answer"
+    }
+   ],
+   "model": [
+    {
+     "action": "repo_state",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.04,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Stop Atlas, pull the commits and restart it.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     },
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     },
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     }
+    ],
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     },
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     },
+     {
+      "action": "restart_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    },
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    },
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    },
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    },
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.28,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Kill Nova and start Lumen instead.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Nova"
+     },
+     {
+      "action": "run_project",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Nova"
+    },
+    {
+     "action": "run_project",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.37,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.3653855323791504
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Dim the screen then put some music on.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "brightness",
+      "value": "down"
+     },
+     {
+      "action": "media",
+      "value": "play"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "brightness",
+     "value": "down"
+    },
+    {
+     "action": "media",
+     "value": "play"
+    }
+   ],
+   "seconds": 3.29,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.288414478302002
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Set the volume to thirty and remind me in an hour to eat.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "volume",
+      "value": "30"
+     },
+     {
+      "action": "remind",
+      "value": "3600"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "volume",
+     "value": "30"
+    },
+    {
+     "action": "remind",
+     "value": "3600",
+     "query": "manger"
+    }
+   ],
+   "seconds": 3.64,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.643238067626953
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Take the latest PDF, put it in Documents and open it.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "move",
+      "value": "pdf",
+      "dest": "Documents"
+     },
+     {
+      "action": "open_file",
+      "value": "pdf"
+     }
+    ],
+    [
+     {
+      "action": "move",
+      "value": "pdf",
+      "dest": "Documents"
+     },
+     {
+      "action": "open_file"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "move",
+     "value": "pdf",
+     "dest": "Documents",
+     "query": "le dernier",
+     "source": "Téléchargements",
+     "day": ""
+    },
+    {
+     "action": "open_file",
+     "value": "pdf",
+     "query": "le dernier",
+     "source": "Documents",
+     "day": ""
+    }
+   ],
+   "seconds": 4.47,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 4.468881368637085
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "enchainement",
+   "said": "Grab Harbor's commits then start it.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Harbor"
+     },
+     {
+      "action": "run_project",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Harbor"
+    },
+    {
+     "action": "run_project",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.47,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.4691503047943115
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "contexte",
+   "said": "Restart it.",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "restart_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.0,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "contexte",
+   "said": "And can you pull the commits too?",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.98,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.9762840270996094
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "contexte",
+   "said": "Ok now stop the server.",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.97,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "contexte",
+   "said": "Do the same for Nova.",
+   "context": {
+    "project": "Atlas",
+    "said": "pull the Atlas commits"
+   },
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 2.94,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.9424445629119873
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Move the latest PDF to Documents.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "move",
+      "value": "pdf",
+      "dest": "Documents"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "move",
+     "value": "pdf",
+     "source": "",
+     "dest": "documents",
+     "all": false
+    }
+   ],
+   "model": [
+    {
+     "action": "move",
+     "value": "pdf",
+     "dest": "Documents",
+     "query": "le dernier",
+     "source": "Téléchargements",
+     "day": ""
+    }
+   ],
+   "seconds": 3.62,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Put yesterday's screenshots in the Nova folder.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "move",
+      "source": "Captures",
+      "dest": "Nova",
+      "day": "hier"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "move",
+     "value": "image",
+     "dest": "Nova",
+     "query": "",
+     "source": "Captures",
+     "day": "hier"
+    }
+   ],
+   "seconds": 3.75,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.7452688217163086
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Open the Orange invoice.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_file",
+      "query": "orange"
+     }
+    ],
+    [
+     {
+      "action": "open_file",
+      "query": "orange invoice"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "open_file",
+     "value": "",
+     "query": "Orange invoice",
+     "source": "Téléchargements",
+     "day": ""
+    }
+   ],
+   "seconds": 3.4,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.4011478424072266
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Throw away all the zip files in my downloads.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "trash",
+      "value": "zip",
+      "all": true
+     }
+    ],
+    [
+     {
+      "action": "trash",
+      "query": "zip",
+      "all": true
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "trash",
+     "value": "zip",
+     "query": "",
+     "source": "Téléchargements",
+     "all": true,
+     "day": ""
+    }
+   ],
+   "seconds": 3.55,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.5538628101348877
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Rename the contract to signed contract.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "rename",
+      "query": "contract",
+      "dest": "signed contract"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "rename",
+     "query": "contract",
+     "dest": "signed contract",
+     "day": ""
+    }
+   ],
+   "seconds": 3.29,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.288930654525757
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "fichiers",
+   "said": "Put the file back where it was.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "undo"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "undo"
+    }
+   ],
+   "seconds": 2.88,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8838765621185303
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "pc",
+   "said": "That's way too loud.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "volume",
+      "value": "down"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "volume",
+     "value": "down"
+    }
+   ],
+   "seconds": 2.92,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.915588855743408
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "pc",
+   "said": "Set the volume to 40.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "volume",
+      "value": "40"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "volume",
+     "value": "40"
+    }
+   ],
+   "model": [
+    {
+     "action": "volume",
+     "value": "40"
+    }
+   ],
+   "seconds": 2.98,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "pc",
+   "said": "I can't see a thing, turn the brightness up.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "brightness",
+      "value": "up"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "brightness",
+     "value": "up"
+    }
+   ],
+   "seconds": 2.89,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8913745880126953
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "pc",
+   "said": "Next song.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "media",
+      "value": "next"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "media",
+     "value": "next"
+    }
+   ],
+   "model": [
+    {
+     "action": "media",
+     "value": "next"
+    }
+   ],
+   "seconds": 2.88,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "pc",
+   "said": "Open Spotify.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_app",
+      "target": "Spotify"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "open_app",
+     "target": "Spotify"
+    }
+   ],
+   "model": [
+    {
+     "action": "open_app",
+     "target": "Spotify"
+    }
+   ],
+   "seconds": 2.58,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "services",
+   "said": "In ten minutes I need to take the cake out.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "remind",
+      "value": "600"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "remind",
+     "value": "600",
+     "query": "take the cake out"
+    }
+   ],
+   "seconds": 3.33,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.3349289894104004
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "services",
+   "said": "What's 18 times 12?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "calculate",
+      "value": "18*12"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "calculate",
+     "value": "18 * 12"
+    }
+   ],
+   "model": [
+    {
+     "action": "calculate",
+     "value": "18*12"
+    }
+   ],
+   "seconds": 3.06,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "services",
+   "said": "How much battery is left?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "info",
+      "value": "batterie"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "info",
+     "value": "batterie"
+    }
+   ],
+   "model": [
+    {
+     "action": "info",
+     "value": "batterie"
+    }
+   ],
+   "seconds": 2.95,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "services",
+   "said": "Look up a ramen recipe on the internet.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "search",
+      "query": "ramen"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "search",
+     "query": "a ramen recipe",
+     "slow": true
+    }
+   ],
+   "model": [
+    {
+     "action": "search",
+     "query": "ramen recipe"
+    }
+   ],
+   "seconds": 3.03,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "services",
+   "said": "Did you actually pull the commits?",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "answer"
+    }
+   ],
+   "model": [
+    {
+     "action": "repo_state",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.94,
+   "model_ok": false,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "transcription",
+   "said": "Start Atlass.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.93,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "transcription",
+   "said": "Do a pool on Nova.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 2.98,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.980867385864258
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "transcription",
+   "said": "Um no actually close Atlas, pool first, then restart Atlas.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     },
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     },
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     }
+    ],
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     },
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     },
+     {
+      "action": "restart_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    },
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    },
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    },
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    },
+    {
+     "action": "restart_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.72,
+   "model_ok": false,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "delegation",
+   "said": "Fix the failing tests in Atlas.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "agent"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "agent",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.89,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8923490047454834
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "delegation",
+   "said": "Write a README for Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "agent"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "agent",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.2,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.197223663330078
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "bruit",
+   "said": "Yeah so for example it's still listening to us.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.96,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.957491874694824
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "bruit",
+   "said": "And so I told him it was fine.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.86,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8643996715545654
+  },
+  {
+   "lang": "en",
+   "split": "dev",
+   "tag": "bruit",
+   "said": "Your hen.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.72,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.72282338142395
+  }
+ ]
+}

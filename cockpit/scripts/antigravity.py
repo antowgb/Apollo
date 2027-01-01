@@ -1,4 +1,4 @@
-"""Antigravity, lu sur ce PC : les discussions, et le quota restant quand l'application est ouverte."""
+"""Antigravity, read on this PC: the conversations, and the remaining quota when the app is open."""
 import datetime
 import glob
 import json
@@ -15,7 +15,7 @@ DATA = os.path.expanduser("~/.gemini/antigravity")
 
 
 def stamp(text):
-    """« 2026-12-28 06:10:18.906056545+00:00 » ou « 2026-12-28T06:10:18Z » en secondes."""
+    """"2026-12-28 06:10:18.906056545+00:00" or "2026-12-28T06:10:18Z" in seconds."""
     text = re.sub(r"(\.\d{6})\d+", r"\1", text).replace("Z", "+00:00")
     return datetime.datetime.fromisoformat(text).timestamp()
 
@@ -36,7 +36,7 @@ def sessions(limit=3):
             uri = (json.loads(uris or "[]") or [""])[0]
         except ValueError:
             continue
-        project = os.path.basename(urllib.parse.unquote(uri).rstrip("/")) or "Sans dossier"
+        project = os.path.basename(urllib.parse.unquote(uri).rstrip("/")) or "No folder"
         state = "run" if busy and age < 900 else "wait" if age < 4 * 3600 else "idle"
         out.append({"app": "ANTIGRAVITY", "project": project, "state": state, "age": int(age), "id": "",
                     "title": title or preview.strip().split("\n")[0][:60] or project, "question": ""})
@@ -44,7 +44,7 @@ def sessions(limit=3):
 
 
 def ask():
-    """Interroge le serveur local d'Antigravity (127.0.0.1) avec le jeton qu'il écrit pour ses propres clients."""
+    """Queries Antigravity's local server (127.0.0.1) with the token it writes for its own clients."""
     for path in glob.glob(DATA + "/daemon/hub_*.json"):
         try:
             with open(path, encoding="utf-8") as f:
@@ -70,7 +70,7 @@ def ask():
 
 
 def quota():
-    """Le quota le plus entamé en premier. Application fermée : la dernière valeur connue."""
+    """The most used quota first. App closed: the last known value."""
     path = CACHE + "/quota.json"
     models = ask()
     if models:

@@ -1,12 +1,13 @@
-"""La catégorie de chaque projet, devinée à partir de ses fichiers. La clé « categories » des réglages
-({"nom du dossier": "Catégorie"}) a le dernier mot."""
+"""The category of each project, guessed from its files. The "categories" settings key
+({"folder name": "Category"}) has the last word."""
 import json
 import re
 from pathlib import Path
 
 import config
 
-ORDER = ["Apps iOS", "Finance", "Web", "Outils"]
+ORDER = ["iOS Apps", "Finance", "Web", "Tools"]
+OLD_NAMES = {"Apps iOS": "iOS Apps", "Outils": "Tools"}  # French names still found in existing settings
 FINANCE = re.compile(r"portfolio (analysis|tracking)|equit(y|ies)|crypto|trading|investment|stock market|bourse|valorisation", re.I)
 
 
@@ -18,7 +19,7 @@ def read(path):
 
 
 def packages(root):
-    """Dépendances déclarées à la racine et un niveau plus bas (web/, frontend/…)."""
+    """Dependencies declared at the root and one level below (web/, frontend/…)."""
     found = set()
     for f in [root / "package.json", *root.glob("*/package.json")]:
         if f.parent.name == "node_modules":
@@ -35,20 +36,21 @@ def guess(root):
     deps = packages(root)
     intro = read(root / "README.md")[:600]
     if deps & {"expo", "react-native"} or any(root.glob("*.xcodeproj")):
-        return "Apps iOS"
+        return "iOS Apps"
     if FINANCE.search(intro):
         return "Finance"
-    # Un outil qui fabrique des vidéos ou des images n'est pas un site, même avec une interface web.
+    # A tool that makes videos or images is not a website, even with a web interface.
     if "remotion" not in deps and (deps & {"next", "vite", "astro", "react", "vue", "svelte"}
                                    or (root / "index.html").exists() or (root / "web/index.html").exists()):
         return "Web"
-    return "Outils"
+    return "Tools"
 
 
 def add(git):
-    """Ajoute à chaque projet sa catégorie et son rang d'affichage."""
+    """Adds to each project its category and display rank."""
     chosen = config.load().get("categories", {})
     for repo in [r for key in ("repos", "attention", "clean") for r in (git or {}).get(key, [])]:
-        repo["category"] = chosen.get(repo["name"]) or guess(Path(repo["path"]))
+        named = chosen.get(repo["name"])
+        repo["category"] = OLD_NAMES.get(named, named) or guess(Path(repo["path"]))
         repo["rank"] = ORDER.index(repo["category"]) if repo["category"] in ORDER else len(ORDER)
     return git

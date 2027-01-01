@@ -1,7 +1,7 @@
-"""Répondre aux questions, avec les faits seulement : ce qu'Apollo a fait (l'historique) et l'état du PC.
+"""Answering questions with facts only: what Apollo did (the history) and the state of the PC.
 
-« T'as bien pull ? » se lit dans l'historique, sans modèle. Le reste va au modèle local, qui n'a le droit
-de répondre qu'avec ce qu'on lui donne.
+"Did you pull?" is read from the history, without a model. The rest goes to the local model, which may
+only answer with what it is given. Questions come in French or English, answers are in English.
 """
 import datetime
 import json
@@ -13,12 +13,12 @@ import journal
 import local
 import reflex
 
-DEEDS = [  # (mots de la question, action, nom)
-    (r"\b(?:pull|commits?|recupere|a jour|mis a jour)\b", "git_pull", "pull"),
-    (r"\brelance", "restart_project", "relance"),
-    (r"\b(?:arrete|stoppe|coupe|ferme)", "stop_project", "arrêt"),
-    (r"\b(?:lance|demarre)", "run_project", "lancement"),
-    (r"\b(?:deplace|range)", "move", "déplacement"),
+DEEDS = [  # (words of the question, action, name)
+    (r"\b(?:pull|pulled|commits?|recupere|a jour|mis a jour|fetch(?:ed)?|up to date|updated?)\b", "git_pull", "pull"),
+    (r"\b(?:relance|restart|reboot)", "restart_project", "restart"),
+    (r"\b(?:arrete|stop|coupe|ferme|close|kill|shut)", "stop_project", "stop"),
+    (r"\b(?:lance|demarre|start|launch|run\b|ran\b)", "run_project", "launch"),
+    (r"\b(?:deplace|range|move)", "move", "move"),
 ]
 
 
@@ -31,32 +31,34 @@ def recent(limit=40):
 
 
 def acted(entry):
-    """Une demande exécutée, pas une question ni une phrase laissée de côté."""
+    """A request that was carried out, not a question or an ignored sentence."""
     steps = entry.get("ordre")
     return isinstance(steps, list) and any(s.get("action") != "answer" for s in steps)
 
 
 def ago(when):
     seconds = (datetime.datetime.now() - datetime.datetime.strptime(when, "%Y-%m-%d %H:%M:%S")).total_seconds()
-    return "à l'instant" if seconds < 60 else f"il y a {int(seconds // 60)} min" if seconds < 3600 else f"à {when[11:16]}"
+    return "just now" if seconds < 60 else f"{int(seconds // 60)} min ago" if seconds < 3600 else f"at {when[11:16]}"
 
 
 def deed(said):
-    """La réponse à « tu as fait X ? », ou None si la question porte sur autre chose."""
+    """The answer to "did you do X?", or None if the question is about something else."""
     text = reflex.flat(reflex.heard(said))
-    if re.search(r"\b(?:c est (?:fait|bon)|tu viens de faire|tu as fait quoi|t as fait quoi|ca a marche)\b", text):
+    if re.search(r"\b(?:c est (?:fait|bon)|tu viens de faire|tu as fait quoi|t as fait quoi|ca a marche|"
+                 r"what did you (?:just )?do|what have you (?:just )?done|did you do (?:it|that)|is (?:it|that) done|did (?:it|that) work)\b", text):
         last = next((e for e in reversed(recent()) if acted(e)), None)
         if not last:
-            return "Je n'ai rien fait récemment"
-        verdict = ("" if "viens de" in text or "quoi" in text else "Oui, " if last.get("ok") else "Non, ")
-        return f"{verdict}{ago(last['quand'])} : {last.get('reponse', '')}"
-    if not re.search(r"\b(?:t as|tu as|as tu|t es sur|tu es sur|c est sur)\b", text):
+            return "I haven't done anything recently"
+        verdict = ("" if re.search(r"\b(?:viens de|quoi|what)\b", text) else "Yes, " if last.get("ok") else "No, ")
+        answer = f"{verdict}{ago(last['quand'])}: {last.get('reponse', '')}"
+        return answer[:1].upper() + answer[1:]
+    if not re.search(r"\b(?:t as|tu as|as tu|t es sur|tu es sur|c est sur|did you|have you|you did|are you sure)\b", text):
         return None
-    if re.search(r"\b(?:push|pousse|envoye)", text):
+    if re.search(r"\b(?:push|pousse|envoye|sent\b|send\b)", text):
         sent = next((e for e in reversed(recent()) if isinstance(e.get("ordre"), list)
                      and any(s.get("action") == "git_push" for s in e["ordre"])), None)
-        # La suite se décide dans la fenêtre : on ne prétend pas que c'est parti.
-        return f"J'ai ouvert la fenêtre d'envoi {ago(sent['quand'])} ; « état du projet » dit s'il reste à envoyer" if sent else "Non, je n'ai pas fait de push récemment"
+        # The rest is decided in the window: do not claim it was sent.
+        return f"I opened the push window {ago(sent['quand'])}; “project status” tells whether anything is left to push" if sent else "No, I haven't pushed recently"
     found = next(((action, name) for pattern, action, name in DEEDS if re.search(pattern, text)), None)
     if not found:
         return None
@@ -66,38 +68,39 @@ def deed(said):
         steps = entry.get("ordre") if isinstance(entry.get("ordre"), list) else []
         if any(s.get("action") in wanted for s in steps):
             told = entry.get("reponse", "")
-            mark = {"git_pull": "↓", "stop_project": "■"}.get(action)  # seulement la partie demandée
+            mark = {"git_pull": "↓", "stop_project": "■"}.get(action)  # only the part asked about
             told = next((part for part in told.split(" · ") if mark and part.startswith(mark)), told)
-            return f"{'Oui' if entry.get('ok') else 'Non'}, {ago(entry['quand'])} : {told}"
-    return f"Non, je n'ai pas fait de {name} récemment"
+            return f"{'Yes' if entry.get('ok') else 'No'}, {ago(entry['quand'])}: {told}"
+    return f"No, I haven't done a {name} recently"
 
 
 def facts(data):
-    lines = [f"Heure : {datetime.datetime.now():%H:%M}"]
-    done = [f"{ago(e['quand'])} : « {e['entendu']} » -> {e.get('reponse', '')}" for e in recent(20) if acted(e)]
-    lines.append("Dernières actions d'Apollo :\n" + ("\n".join(done) or "aucune"))
-    lines.append("Projets qui tournent : " + (", ".join(e["name"] for e in local.entries() if control.running(e)) or "aucun"))
+    lines = [f"Time: {datetime.datetime.now():%H:%M}"]
+    done = [f"{ago(e['quand'])}: “{e['entendu']}” -> {e.get('reponse', '')}" for e in recent(20) if acted(e)]
+    lines.append("Apollo's latest actions:\n" + ("\n".join(done) or "none"))
+    lines.append("Running projects: " + (", ".join(e["name"] for e in local.entries() if control.running(e)) or "none"))
     git, sys_, state = data.get("git"), data.get("sys"), data.get("state") or {}
     if git:
-        lines.append("Dépôts à traiter : " + (", ".join(r["name"] for r in git["attention"][:8]) or "aucun"))
+        lines.append("Repositories needing attention: " + (", ".join(r["name"] for r in git["attention"][:8]) or "none"))
     if sys_:
-        lines.append(f"Batterie : {sys_['battery']['pct']} %")
+        lines.append(f"Battery: {sys_['battery']['pct']}%")
     if data.get("disk"):
-        lines.append(f"Disque libre : {data['disk']['free_gb']} Go")
+        lines.append(f"Free disk space: {data['disk']['free_gb']} GB")
     for a in state.get("agents", [])[:4]:
-        lines.append(f"Agent {a['app']} sur {a['project']} : {a['label']}")
+        lines.append(f"Agent {a['app']} on {a['project']}: {a['label']}")
     return "\n".join(lines)
 
 
 def state(said, data):
-    """Ce qui se vérifie sur le PC : un serveur, la batterie. Le modèle ne le devine pas."""
+    """What can be checked on the PC: a server, the battery. The model does not guess it."""
     text = reflex.flat(said)
-    if re.search(r"\b(?:tourne|lance|demarre|marche)\b", text) and not re.match(r"(?:(?:et|alors|mais) )?(?:t as|tu as|as tu)\b", text):
+    if re.search(r"\b(?:tourne|lance|demarre|marche|running|run|started|launched|up)\b", text) \
+            and not re.match(r"(?:(?:et|alors|mais|and|so|but) )?(?:t as|tu as|as tu|did you|have you)\b", text):
         for e in local.entries():
             if re.search(rf"\b{re.escape(reflex.flat(e['name']))}\b", text):
-                return f"Oui, {e['name']} tourne" if control.running(e) else f"Non, {e['name']} est arrêté"
-    if "batterie" in text and data.get("sys"):
-        return f"Batterie à {data['sys']['battery']['pct']} %"
+                return f"Yes, {e['name']} is running" if control.running(e) else f"No, {e['name']} is stopped"
+    if ("batterie" in text or "battery" in text) and data.get("sys"):
+        return f"Battery at {data['sys']['battery']['pct']}%"
     return None
 
 

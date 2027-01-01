@@ -1,9 +1,9 @@
-/* Notifications aux couleurs d'Apollo. */
+/* Notifications in Apollo's colours. */
 .notification-banner { background-color: #17100b; border: 1px solid rgba(255, 138, 42, 0.55); }
 .notification-banner:hover, .notification-banner:focus { background-color: #22160d; }
 .notification-banner .message-source-title, .notification-banner .message-title { color: #ffb066; }
 
-/* La pastille. */
+/* The pill. */
 .apollo-hud { spacing: 14px; padding: 13px 24px 13px 20px; border-radius: 26px;
     background-color: rgba(14, 10, 8, 0.94); border: 1px solid rgba(255, 138, 42, 0.45);
     box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45); }

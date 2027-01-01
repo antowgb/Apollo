@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Refait docs/apollo.png : la vraie page d'Apollo, avec les données fictives de demo.js.
+# Rebuilds docs/apollo.png: Apollo's real page, filled with the made-up data in demo.js.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 page="$(mktemp --suffix=.html)"; profile="$(mktemp -d)"

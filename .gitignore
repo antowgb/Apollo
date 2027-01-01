@@ -5,6 +5,6 @@ __pycache__/
 .env.*
 !.env.example
 .venv/
-# Réglages personnels : ils vivent dans ~/.config/apollo
+# Personal settings live in ~/.config/apollo
 cockpit/config.json
 evals/runs/

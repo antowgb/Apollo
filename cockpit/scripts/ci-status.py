@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dernier passage de chaque GitHub Action des projets : on ne garde que les échecs."""
+"""Last run of each GitHub Action of the projects: only failures are kept."""
 import datetime
 import json
 import os
@@ -35,7 +35,7 @@ def build(found):
         if out.returncode:
             continue
         seen = set()
-        for run in json.loads(out.stdout):  # du plus récent au plus ancien
+        for run in json.loads(out.stdout):  # newest first
             if run["status"] != "completed" or run["conclusion"] in ("cancelled", "skipped") or run["workflowName"] in seen:
                 continue
             seen.add(run["workflowName"])
@@ -47,7 +47,7 @@ def build(found):
 
 def main():
     found = repos()
-    # Un nouveau commit relance la vérification sans attendre l'heure.
+    # A new commit triggers the check again without waiting for the hour.
     stamp = max((r.get("last_ts", 0) for r in found), default=0)
     print(json.dumps(hourly("ci", stamp, lambda: build(found)), ensure_ascii=False))
 

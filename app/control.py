@@ -1,4 +1,4 @@
-"""Lancer, arrêter et relancer le serveur d'un projet, toujours dans le même terminal."""
+"""Start, stop and restart a project's server, always in the same terminal."""
 import os
 import re
 import signal
@@ -15,7 +15,7 @@ def slug(entry):
 
 
 def terminal(entry):
-    """Le processus qui tient le terminal du projet, s'il est encore ouvert."""
+    """The process holding the project's terminal, if it is still open."""
     try:
         pid = int((runner.STATE / f"{slug(entry)}.pid").read_text())
         words = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
@@ -29,7 +29,7 @@ def any_terminal():
 
 
 def busy(entry):
-    """La commande tourne dans son terminal."""
+    """The command is running in its terminal."""
     try:
         return bool(terminal(entry)) and (runner.STATE / f"{slug(entry)}.state").read_text() == "run"
     except OSError:
@@ -37,7 +37,7 @@ def busy(entry):
 
 
 def order(entry, word):
-    """« run » relance dans le terminal ouvert, « close » le ferme."""
+    """"run" restarts in the open terminal, "close" closes it."""
     try:
         handle = os.open(runner.STATE / f"{slug(entry)}.fifo", os.O_WRONLY | os.O_NONBLOCK)
     except OSError:
@@ -58,7 +58,7 @@ def under(pid, root):
 
 
 def listeners(entry):
-    """Les programmes du projet qui écoutent sur un port, lancés d'ailleurs compris."""
+    """The project's programs listening on a port, including those started elsewhere."""
     out = subprocess.run(["ss", "-ltnpH"], capture_output=True, text=True, timeout=5).stdout
     root = str(local.PROJECTS / entry["dir"])
     return {int(pid) for pid in re.findall(r"pid=(\d+)", out) if under(pid, root) and not local.is_agent(pid)}
@@ -77,12 +77,12 @@ def running(entry):
 
 
 def stop(entry, wait=4):
-    """Comme Ctrl+C : le terminal reste ouvert pour la suite. Faux si rien ne tournait."""
+    """Like Ctrl+C: the terminal stays open for what comes next. False if nothing was running."""
     stopped = False
     for sig in (signal.SIGINT, signal.SIGTERM):
         if not busy(entry):
             break
-        try:  # le groupe au premier plan du terminal : la commande et ses enfants
+        try:  # the terminal's foreground group: the command and its children
             front = int(Path(f"/proc/{terminal(entry)}/stat").read_text().rsplit(")", 1)[1].split()[5])
         except (OSError, ValueError, IndexError):
             break
@@ -92,7 +92,7 @@ def stop(entry, wait=4):
             time.sleep(0.1)
     for pid in listeners(entry):
         stopped = send(os.kill, pid, signal.SIGTERM) or stopped
-    end = time.time() + wait / 2  # le port doit être libre avant une relance
+    end = time.time() + wait / 2  # the port must be free before a restart
     while time.time() < end and listeners(entry):
         time.sleep(0.1)
     return stopped

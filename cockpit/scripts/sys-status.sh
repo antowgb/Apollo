@@ -8,9 +8,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ACTION="${1:-status}"
 
 confirm_kill() {
-  command -v zenity >/dev/null 2>&1 || { notify_user "Apollo" "Confirmation impossible (zenity requis)"; return 1; }
-  zenity --question --no-markup --width=420 --title="Apollo — Confirmer" --text="$1" \
-    --ok-label="Arrêter" --cancel-label="Annuler" --default-cancel 2>/dev/null
+  command -v zenity >/dev/null 2>&1 || { notify_user "Apollo" "Cannot confirm (zenity required)"; return 1; }
+  zenity --question --no-markup --width=420 --title="Apollo — Confirm" --text="$1" \
+    --ok-label="Stop" --cancel-label="Cancel" --default-cancel 2>/dev/null
 }
 
 notify_user() {
@@ -258,24 +258,24 @@ PY
     elif command -v xsel >/dev/null 2>&1; then
       printf '%s' "$url" | xsel --clipboard --input
     fi
-    notify_user "Cockpit — URL copiée" "$url"
+    notify_user "Cockpit — URL copied" "$url"
     ;;
   kill-port)
     pid="${2:-0}"
     if [[ "$pid" -le 0 ]]; then
-      notify_user "Cockpit — Port" "PID indisponible (processus système ou sans droits)"
+      notify_user "Cockpit — Port" "PID unavailable (system process or no permission)"
       exit 0
     fi
     owner="$(ps -p "$pid" -o user= 2>/dev/null | tr -d ' ' || true)"
     args="$(ps -p "$pid" -o args= 2>/dev/null || true)"
     if [[ "$args" == *"/usr/lib/claude-desktop/"* ]]; then
-      notify_user "Cockpit — Refusé" "L'application Claude est protégée"
+      notify_user "Cockpit — Refused" "The Claude app is protected"
     elif [[ "$owner" == "$USER" ]]; then
-      confirm_kill "Arrêter le processus $pid ?"$'\n\n'"${args:0:160}" || exit 0
+      confirm_kill "Stop process $pid?"$'\n\n'"${args:0:160}" || exit 0
       kill -TERM "$pid" 2>/dev/null || true
-      notify_user "Cockpit — Port libéré" "SIGTERM envoyé au PID $pid"
+      notify_user "Cockpit — Port freed" "SIGTERM sent to PID $pid"
     else
-      notify_user "Cockpit — Refusé" "Le PID $pid appartient à '$owner'"
+      notify_user "Cockpit — Refused" "PID $pid belongs to '$owner'"
     fi
     ;;
   *)

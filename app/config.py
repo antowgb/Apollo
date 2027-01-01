@@ -1,6 +1,6 @@
-"""Les réglages : ~/.config/apollo/config.json s'il existe, sinon l'exemple livré avec le dépôt.
+"""Settings: ~/.config/apollo/config.json if it exists, otherwise the example shipped with the repository.
 
-Rien de personnel ne vit dans le dépôt. APOLLO_CONFIG désigne un autre fichier (essais, evals).
+Nothing personal lives in the repository. APOLLO_CONFIG points to another file (tests, evals).
 """
 import json
 import os
@@ -18,13 +18,13 @@ def load():
             return json.loads(file.read_text())
         except FileNotFoundError:
             continue
-        except (OSError, ValueError) as exc:  # une virgule en trop ne doit pas passer inaperçue
-            print(f"réglages illisibles ({file}) : {exc}", flush=True)
+        except (OSError, ValueError) as exc:  # an extra comma must not go unnoticed
+            print(f"unreadable settings ({file}): {exc}", flush=True)
     return {}
 
 
 def save(cfg):
-    """Toujours chez l'utilisateur : l'exemple du dépôt n'est jamais modifié."""
+    """Always in the user's folder: the repository example is never modified."""
     USER.parent.mkdir(parents=True, exist_ok=True)
     tmp = USER.with_suffix(".tmp")
     tmp.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
@@ -32,7 +32,7 @@ def save(cfg):
 
 
 def projects_dir():
-    """Le dossier qui contient les projets."""
+    """The folder that contains the projects."""
     cfg = load()
     named = cfg.get("projects_dir") or next(iter(cfg.get("git", {}).get("repos", [])), "~/Projects")
     return Path(named).expanduser()

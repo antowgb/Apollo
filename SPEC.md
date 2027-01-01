@@ -4,7 +4,7 @@ What goes in and out of each step, and what Apollo refuses to do.
 
 ## 1. Understanding
 
-A sentence goes through `reflex.plan` first. It only answers when the whole sentence matches a rule; one extra word and the sentence goes to the model.
+A sentence, in French or English, goes through `reflex.plan` first. It only answers when the whole sentence matches a rule; one extra word and the sentence goes to the model.
 
 The model (`brain.understand`) is called with temperature 0 and a JSON schema built from [`app/tools.py`](app/tools.py):
 
@@ -38,12 +38,12 @@ If the same action comes back on several projects and the sentence names none of
 
 - Steps run in order and stop at the first failure.
 - `git_push`, `trash`, `lock`, `search`, `close_app` and `agent` are marked `addressed`: during a conversation, a sentence the model reads as one of these is ignored unless it was said to Apollo.
-- Trashing two files or more asks first. "Oui" is accepted for 30 seconds, and it trashes exactly the files that were listed.
+- Trashing two files or more asks first. "Yes" or « oui » is accepted for 30 seconds, and it trashes exactly the files that were listed.
 - A push always goes through a window that shows the message before anything is sent. Files or text that look like secrets stop it.
 
 ## 4. The loop
 
-Used when the request has a condition (`si`, `s'il`, `sinon`, `à moins que`…) and at least one step would change something, or when a file step fails with "not found".
+Used when the request has a condition (`if`, `unless`, `otherwise`, `si`, `sinon`, `à moins que`…) and at least one step would change something, or when a file step fails with "not found".
 
 1. First turn: read only (`project_status`, `repo_state`, `info`, `find_files`).
 2. Later turns: read, or one step of the original plan, or `finish`.
@@ -68,10 +68,10 @@ After "not found", only the folder and the search words of that step may change.
 | 0.4 s of silence | what was said so far is transcribed |
 | 0.8 s | a short order matched by a rule is run |
 | 1.8 s | another finished request is run, unless it is something being dictated |
-| 5 s | time to say « annule » before a task is sent to the coding agent |
-| 20 s | after an order, the next one does not need « Apollo » |
+| 5 s | time to say "cancel" or « annule » before a task is sent to the coding agent |
+| 20 s | after an order, the next one does not need "Apollo" |
 
-« Terminé » ends a request and closes the conversation. The wake word does nothing while the screen is locked.
+"Done" or « terminé » ends a request and closes the conversation. Because "done" is a common word, it only counts when it is a sentence of its own or in "I'm done". The wake word does nothing while the screen is locked.
 
 ## 7. What is kept
 

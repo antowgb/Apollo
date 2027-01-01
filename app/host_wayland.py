@@ -1,9 +1,9 @@
-"""Hôte principal : GTK4 et WebKit 6, en natif sous Wayland (la carte graphique compose tout).
-L'extension GNOME d'Apollo pose la fenêtre à la place du fond d'écran."""
+"""Main host: GTK4 and WebKit 6, native on Wayland (the graphics card composes everything).
+Apollo's GNOME extension puts the window where the wallpaper is."""
 import os
 
 os.environ["GDK_BACKEND"] = "wayland"
-os.environ.setdefault("GSK_RENDERER", "gl")  # moins de mémoire que Vulkan
+os.environ.setdefault("GSK_RENDERER", "gl")  # less memory than Vulkan
 
 import gi
 
@@ -27,13 +27,13 @@ def color():
 class Apollo(Core):
     def __init__(self):
         super().__init__()
-        # C'est ce nom que l'extension reconnaît ; l'auto-test en prend un autre pour ne pas prendre sa place.
+        # The extension recognises this name; the self-test takes another one so it does not take its place.
         GLib.set_prgname("dev.weissgerber.Apollo" + ("Test" if os.environ.get("APOLLO_SELFTEST") else ""))
         Gtk.init()
         self.window = Gtk.Window(title="Apollo", decorated=False)
-        self.window.connect("close-request", lambda *_: True)  # un fond d'écran ne se ferme pas
+        self.window.connect("close-request", lambda *_: True)  # a wallpaper does not close
 
-        # Une seule page, locale : pas de cache de navigation à garder en mémoire.
+        # A single local page: no browsing cache to keep in memory.
         context = WebKit.WebContext()
         context.set_cache_model(WebKit.CacheModel.DOCUMENT_VIEWER)
         manager = WebKit.UserContentManager()
@@ -93,7 +93,7 @@ class Apollo(Core):
             collect.bus_call("org.gnome.Shell", "/org/apollo/Windows", "org.apollo.Windows", "Summon",
                              GLib.Variant("(b)", (on,)))
         except GLib.Error as exc:
-            print("lanceur:", exc.message, flush=True)
+            print("launcher:", exc.message, flush=True)
 
     def summon(self):
         self._summon(True)

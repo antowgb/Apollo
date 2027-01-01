@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Date en français, sessions des agents, builds en échec et quota."""
+"""Date, agent sessions, failed builds and quota."""
 import datetime
 import glob
 import json
@@ -11,12 +11,12 @@ import antigravity
 
 HOME = os.path.expanduser("~")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME", HOME + "/.cache"), "cockpit")
-JOURS = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"]
-MOIS = ["JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DÉCEMBRE"]
+DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"]
+MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"]
 
 
 def lines(path, size=200_000):
-    """Lignes JSON de la fin d'un journal de session."""
+    """JSON lines from the end of a session log."""
     with open(path, "rb") as f:
         f.seek(max(0, os.path.getsize(path) - size))
         for raw in f.read().splitlines():
@@ -28,12 +28,12 @@ def lines(path, size=200_000):
 
 def project(cwd):
     if "scratch-workspaces" in cwd:
-        return "Sans dossier"
+        return "No folder"
     return os.path.basename(cwd.rstrip("/")) or "?"
 
 
 def question(content):
-    """Ce que Claude demande : la question posée, sinon la dernière phrase interrogative."""
+    """What Claude is asking: the question asked, otherwise the last interrogative sentence."""
     if isinstance(content, str):
         content = [{"type": "text", "text": content}]
     for b in reversed([b for b in content or [] if isinstance(b, dict)]):
@@ -42,7 +42,7 @@ def question(content):
             return asked[0].get("question", "")
         if b.get("type") == "text":
             text = re.sub(r"\[([^\]]*)\]\([^)]*\)|[*`#>]+", r"\1", b.get("text") or "")
-            # Seulement si le message se termine par une question : une question citée plus haut n'en est pas une.
+            # Only if the message ends with a question: a question quoted earlier is not one.
             last = ([p.strip() for p in text.split("\n") if p.strip()] or [""])[-1]
             return re.split(r"(?<=[.!?])\s+", last)[-1] if last.endswith("?") else ""
     return ""
@@ -90,7 +90,7 @@ def codex_session(path, age):
 
 
 def desktop_sessions():
-    """Les discussions de l'application Claude, par identifiant de journal : pour rouvrir la bonne."""
+    """The Claude app's conversations, by log identifier: to reopen the right one."""
     out = {}
     for path in glob.glob(HOME + "/.config/Claude/claude-code-sessions/*/*/local_*.json"):
         try:
@@ -128,26 +128,26 @@ def sessions():
         s["id"] = record.get("sessionId", "")
         s["title"] = record.get("title") or s.get("title") or s["project"]
         s["age"] = int(age)
-        s["label"] = {"run": "en cours", "wait": "à toi", "idle": "en pause"}[s["state"]]
-        s["ago"] = "maintenant" if age < 90 else f"{int(age // 60)} min" if age < 3600 else f"{int(age // 3600)} h"
+        s["label"] = {"run": "running", "wait": "your turn", "idle": "paused"}[s["state"]]
+        s["ago"] = "now" if age < 90 else f"{int(age // 60)} min" if age < 3600 else f"{int(age // 3600)} h"
         out.append(s)
         if len(out) == 3:
             break
     main = antigravity.sessions()
     for s in main:
         age = s["age"]
-        s["label"] = {"run": "en cours", "wait": "à toi", "idle": "terminé"}[s["state"]]
-        s["ago"] = "maintenant" if age < 90 else f"{age // 60} min" if age < 3600 else f"{age // 3600} h" if age < 86400 else f"{age // 86400} j"
-    # Les actifs en tête (au travail ou qui t'attendent), Antigravity en premier parmi eux, puis les autres.
+        s["label"] = {"run": "running", "wait": "your turn", "idle": "done"}[s["state"]]
+        s["ago"] = "now" if age < 90 else f"{age // 60} min" if age < 3600 else f"{age // 3600} h" if age < 86400 else f"{age // 86400} d"
+    # Active ones first (working or waiting for you), Antigravity first among them, then the others.
     order = lambda s: (s["state"] == "idle", s["app"] != "ANTIGRAVITY", s["age"])
     return sorted(main + out, key=order)[:5]
 
 
-RECENT = 3 * 86400  # un échec plus vieux ne concerne plus rien d'actif
+RECENT = 3 * 86400  # an older failure no longer concerns anything active
 
 
 def broken():
-    """Builds GitHub en échec ces derniers jours."""
+    """GitHub builds that failed in the last few days."""
     try:
         with open(CACHE + "/ci.json", encoding="utf-8") as f:
             failed = json.load(f)["failed"]
@@ -159,7 +159,7 @@ def broken():
 def main():
     today = datetime.date.today()
     agents = sessions()
-    print(json.dumps({"date": f"{JOURS[today.weekday()]} {today.day} {MOIS[today.month - 1]}",
+    print(json.dumps({"date": f"{DAYS[today.weekday()]}, {MONTHS[today.month - 1]} {today.day}",
                       "agents": agents, "failed": broken(), "quota": antigravity.quota()}, ensure_ascii=False))
 
 

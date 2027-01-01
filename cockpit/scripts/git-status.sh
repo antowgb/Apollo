@@ -7,7 +7,7 @@ CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/cockpit"
 SHIP_STATE="$CACHE_DIR/ship-state.json"
 
 if [[ ! -f "$CONFIG_FILE" ]]; then
-  jq -n '{repos: [], summary: {total: 0, dirty: 0, blocked: 0, status: "warn"}, error: "config.json introuvable"}'
+  jq -n '{repos: [], summary: {total: 0, dirty: 0, blocked: 0, status: "warn"}, error: "config.json not found"}'
   exit 0
 fi
 
@@ -74,7 +74,7 @@ while IFS= read -r repo; do
     behind="$(awk '{print $1}' <<<"$counts")"
     ahead="$(awk '{print $2}' <<<"$counts")"
   elif [[ -n "$(git -C "$repo" remote 2>/dev/null)" ]] && git -C "$repo" symbolic-ref -q HEAD >/dev/null; then
-    # Branche jamais envoyée : ses commits attendent aussi un push.
+    # Branch never pushed: its commits are waiting for a push too.
     ahead="$(git -C "$repo" rev-list --count HEAD --not --remotes 2>/dev/null || echo 0)"
   fi
 

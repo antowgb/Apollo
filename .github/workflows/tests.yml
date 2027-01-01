@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y python3-gi python3-numpy gir1.2-gtk-4.0 jq ripgrep iproute2 zenity pipx
-      # Le Python du système : c'est lui qui a GTK.
+      # The system Python is the one that has GTK.
       - run: /usr/bin/python3 -m unittest discover tests
       - run: pipx run ruff check app evals tests cockpit/scripts --select E9,F
       - run: bash -n install.sh uninstall.sh cockpit/scripts/*.sh

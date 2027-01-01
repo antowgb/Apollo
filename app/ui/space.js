@@ -1,6 +1,6 @@
-/* Ce qu'on voit par le pare-brise : trou noir (WebGL, demi-résolution) et étoiles.
-   Images calées sur l'écran : 30/s, sur secteur comme sur batterie. Caché, le système cesse de
-   demander des images ; au retour, la scène est là où l'heure la place. */
+/* What you see through the windshield: a black hole (WebGL, half resolution) and stars.
+   Frames paced to the screen: 30/s, on mains or on battery. When hidden, the system stops asking
+   for frames; on return, the scene is where the clock puts it. */
 const Space = (() => {
   const canvas = document.getElementById('space');
   const sky = document.getElementById('stars');
@@ -62,17 +62,17 @@ const Space = (() => {
     }
     ctx.globalAlpha = 1;
   }
-  // La scène bouge lentement : 30 images/s se voient comme 60, pour moitié moins de travail.
-  // L'ancien moteur (XWayland) recopie tout l'écran : il demande encore moins (?fps=12).
+  // The scene moves slowly: 30 frames/s look like 60, for half the work.
+  // The old engine (XWayland) copies the whole screen: it asks for even less (?fps=12).
   const fps = Number(new URLSearchParams(location.search).get('fps')) || 30;
-  // Cadence fixée par l'horloge (l'écran peut être à 60 ou 120 Hz).
+  // Rate set by the clock (the screen may run at 60 or 120 Hz).
   function frame(now) {
     requestAnimationFrame(frame);
     if (now - drawn < 1000 / fps - 3) return;
     drawn = now;
     draw();
   }
-  // Filet de sécurité : si le système ne demande plus d'images, on en pousse une par seconde.
+  // Safety net: if the system no longer asks for frames, push one per second.
   setInterval(() => { if (performance.now() - drawn > 1500) draw(); }, 1000);
 
   if (gl) {

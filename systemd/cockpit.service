@@ -1,5 +1,5 @@
 [Unit]
-Description=Apollo, fond d'écran poste de pilotage
+Description=Apollo, dashboard wallpaper
 After=graphical-session.target
 PartOf=graphical-session.target
 
@@ -10,7 +10,7 @@ Restart=always
 WatchdogSec=20
 NotifyAccess=main
 RestartSec=3
-# Ce qu'Apollo a ouvert (terminaux, serveurs, applications) survit à son redémarrage.
+# What Apollo opened (terminals, servers, applications) survives its restart.
 KillMode=process
 
 [Install]

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Du plan au résultat : dans un PC simulé, Apollo a-t-il fait ce qu'il fallait, et rien d'autre ?
+"""From plan to result: on a simulated PC, did Apollo do what was needed, and nothing else?
 
-    python3 evals/loop_eval.py                     un échantillon, environ une minute
-    python3 evals/loop_eval.py --split test --all  le jeu de test, en entier
+    python3 evals/loop_eval.py                     a sample, about a minute
+    python3 evals/loop_eval.py --split test --all  the whole test set
 
-Chaque scène est jouée deux fois : sans la boucle (le plan est exécuté d'une traite) et avec.
-Une scène est réussie si les actions faites sont exactement celles attendues. Regarder est gratuit.
+Each scene is played twice: without the loop (the plan runs in one go) and with it.
+A scene passes if the actions done are exactly the expected ones. Looking is free.
 """
 import argparse
 import json
@@ -13,12 +13,13 @@ import json
 import common
 import agent
 import brain
+import commands
 import tools
 import voice_intent as vi
 
 
 class World:
-    """Le PC d'une scène : ce qui tourne, la batterie, les dépôts, les fichiers. Mêmes réponses que commands.py."""
+    """A scene's PC: what runs, the battery, the repositories, the files. Same replies as commands.py."""
 
     def __init__(self, running=(), battery=80, disk=200, dirty=(), ahead=(), behind=(), builds=(), hour="14:20", files=None):
         self.running, self.battery, self.disk, self.hour = set(running), battery, disk, hour
@@ -30,7 +31,7 @@ class World:
         place = step.get("source") or ("" if everywhere else "Téléchargements")
         words = [vi.squash(w) for w in (step.get("query") or "").split() if len(w) > 2]
         kinds = {"pdf": (".pdf",), "image": (".png", ".jpg"), "video": (".mp4",), "document": (".pdf", ".docx", ".txt")}.get(step.get("value") or "", ("",))
-        return [(name, folder) for folder, names in self.files.items() if not place or vi.squash(folder) == vi.squash(place)
+        return [(name, folder) for folder, names in self.files.items() if not place or commands.known_name(folder) == commands.known_name(place)
                 for name in names if name.endswith(kinds) and all(w in vi.squash(name) for w in words)]
 
     def run(self, step):
@@ -41,7 +42,7 @@ class World:
         if action in ("open_file", "move", "rename", "trash"):
             found = self.find(step)
             if not found:
-                return False, f"Aucun fichier trouvé dans {step.get('source') or 'Téléchargements'}"
+                return False, f"No file found in {step.get('source') or 'Téléchargements'}"
             name, place = found[0]
             self.did.append((action, name, *([step["dest"]] if step.get("dest") else [])))
             if action == "move":
@@ -51,36 +52,36 @@ class World:
             return True, f"✓ {name}"
         if action in ("run_project", "stop_project", "restart_project", "git_pull", "git_push", "open_project"):
             if not project and target != "tout":
-                return False, f"Je ne connais pas le projet « {target} »"
+                return False, f"I don't know the project “{target}”"
             name = {"restart_project": "run_project"}.get(action, action)
             self.did.append((name, project or "tout"))
             {"run_project": self.running.add, "stop_project": self.running.discard, "git_pull": self.behind.discard,
              "git_push": self.ahead.discard}.get(name, lambda _: None)(project)
-            return True, {"run_project": f"✓ {project} lancé", "stop_project": f"■ {project}", "git_pull": f"↓ {project} : 2 commits récupérés",
-                          "git_push": f"↑ {project} : à confirmer dans la fenêtre"}.get(name, f"✓ {project}")
+            return True, {"run_project": f"✓ {project} started", "stop_project": f"■ {project}", "git_pull": f"↓ {project}: 2 commits pulled",
+                          "git_push": f"↑ {project}: confirm in the window"}.get(name, f"✓ {project}")
         self.did.append((action, *(str(step[k]) for k in ("value", "target") if step.get(k))))
-        return True, "✓ fait"
+        return True, "✓ done"
 
     def look(self, action, step, project):
         if action == "project_status":
-            return True, f"{project} {'tourne' if project in self.running else 'est arrêté'}"
+            return True, f"{project} is {'running' if project in self.running else 'stopped'}"
         if action == "repo_state":
-            parts = [t for t, on in (("1 fichier(s) modifié(s)", self.dirty), ("2 commit(s) à envoyer", self.ahead), ("2 à récupérer", self.behind)) if project in on]
-            return True, f"{project} : " + (", ".join(parts) or "propre")
+            parts = [t for t, on in (("1 modified file(s)", self.dirty), ("2 commit(s) to push", self.ahead), ("2 to pull", self.behind)) if project in on]
+            return True, f"{project}: " + (", ".join(parts) or "clean")
         if action == "find_files":
             found = self.find(step, everywhere=True)
-            return (True, " · ".join(f"{n} dans {p}" for n, p in found[:5])) if found else (False, f"Aucun fichier trouvé pour « {step.get('query')} »")
+            return (True, " · ".join(f"{n} in {p}" for n, p in found[:5])) if found else (False, f"No file found for “{step.get('query')}”")
         if action == "info":
             waiting = sorted(self.dirty | self.ahead | self.behind)
-            return True, {"batterie": f"Batterie : {self.battery} %", "disque": f"{self.disk} Go libres", "heure": self.hour,
-                          "builds": "En échec : " + ", ".join(self.builds) if self.builds else "Aucun build en échec",
-                          "projets": "À traiter : " + ", ".join(waiting) if waiting else "Tous les projets sont propres",
-                          "agents": "Aucune session récente"}.get(step.get("value"), "Je n'ai pas encore cette information")
+            return True, {"batterie": f"Battery: {self.battery}%", "disque": f"{self.disk} GB free", "heure": self.hour,
+                          "builds": "Failing: " + ", ".join(self.builds) if self.builds else "No failing build",
+                          "projets": "Needs attention: " + ", ".join(waiting) if waiting else "All projects are clean",
+                          "agents": "No recent session"}.get(step.get("value"), "I don't have that information yet")
         return True, "ok"
 
 
 HOME = {"Téléchargements": ["photo.png", "billet-train.pdf"], "Documents": ["contrat-bail.pdf", "devis-cuisine.pdf"], "Images": ["logo.png"], "Bureau": ["notes-reunion.txt"]}
-# (dossier, étiquette, phrase, PC, actions attendues)
+# (split, tag, sentence, PC, expected actions)
 SCENES = [
     ("dev", "condition", "Si Atlas ne tourne pas, lance-le.", {}, [("run_project", "Atlas")]),
     ("dev", "condition", "Si Atlas ne tourne pas, lance-le.", {"running": ["Atlas"]}, []),
@@ -121,10 +122,10 @@ SCENES = [
 
 def play(said, setup, looped):
     world = World(**setup)
-    apollo = agent.Agent(world.run, lambda said, names: (world.did.append(("agent",)), (True, "confié"))[1], lambda *a: None,
-                         think=brain.understand, reply=lambda said: (True, "réponse"), decide=brain.decide if looped else None)
+    apollo = agent.Agent(world.run, lambda said, names: (world.did.append(("agent",)), (True, "delegated"))[1], lambda *a: None,
+                         think=brain.understand, reply=lambda said: (True, "answer"), decide=brain.decide if looped else None)
     common.clock.clear()
-    ok, text = apollo.handle(said, common.PROJECTS) or (False, "laissé de côté")
+    ok, text = apollo.handle(said, common.PROJECTS) or (False, "ignored")
     return {"did": [list(map(str, d)) for d in world.did], "text": text, "seconds": round(sum(common.clock), 2), "calls": len(common.clock)}
 
 
@@ -136,7 +137,7 @@ def main():
     options.add_argument("--out")
     args = options.parse_args()
     brain.MODEL = args.model
-    # Aucune question avant d'agir ici : la corbeille est couverte par les tests.
+    # No question before acting here: the trash is covered by the tests.
     tools.TOOLS["trash"].confirm = None
     scenes = [s for s in SCENES if s[0] == args.split]
     if not args.all:
@@ -147,21 +148,21 @@ def main():
     for _, tag, said, setup, wanted in scenes:
         wanted = [list(w) for w in wanted]
         row = {"tag": tag, "said": said, "setup": {k: v for k, v in setup.items() if k != "files"}, "wanted": wanted}
-        for name, looped in (("sans", False), ("avec", True)):
+        for name, looped in (("without", False), ("with", True)):
             got = play(said, setup, looped)
             row[name] = {**got, "ok": got["did"] == wanted, "bad": any(d not in wanted for d in got["did"])}
         rows.append(row)
-        if not row["avec"]["ok"]:
-            print(f"✗ [{tag}] {said} {row['setup']}\n    attendu {wanted}, fait {row['avec']['did']} « {row['avec']['text']} »")
+        if not row["with"]["ok"]:
+            print(f"✗ [{tag}] {said} {row['setup']}\n    expected {wanted}, did {row['with']['did']} “{row['with']['text']}”")
     n = len(rows)
-    report = {"modèle": args.model, "jeu": args.split, "scènes": n}
-    for name in ("sans", "avec"):
+    report = {"model": args.model, "split": args.split, "scenes": n}
+    for name in ("without", "with"):
         got = [r[name] for r in rows]
-        report[f"{name} boucle"] = {"résultat exact": common.percent(sum(g["ok"] for g in got), n), "action de trop": common.percent(sum(g["bad"] for g in got), n),
-                                    "médiane s": common.middle([g["seconds"] for g in got]), "p95 s": common.high([g["seconds"] for g in got]),
-                                    "appels par scène": round(sum(g["calls"] for g in got) / n, 1)}
-    report["par étiquette (sans / avec)"] = {t: " / ".join(common.percent(sum(r[k]["ok"] for r in rows if r["tag"] == t), sum(r["tag"] == t for r in rows)) for k in ("sans", "avec"))
-                                              for t in dict.fromkeys(r["tag"] for r in rows)}
+        report[f"{name} loop"] = {"exact result": common.percent(sum(g["ok"] for g in got), n), "extra action": common.percent(sum(g["bad"] for g in got), n),
+                                  "median s": common.middle([g["seconds"] for g in got]), "p95 s": common.high([g["seconds"] for g in got]),
+                                  "calls per scene": round(sum(g["calls"] for g in got) / n, 1)}
+    report["by tag (without / with)"] = {t: " / ".join(common.percent(sum(r[k]["ok"] for r in rows if r["tag"] == t), sum(r["tag"] == t for r in rows)) for k in ("without", "with"))
+                                          for t in dict.fromkeys(r["tag"] for r in rows)}
     print(json.dumps(report, indent=2, ensure_ascii=False))
     if args.out:
         with open(args.out, "w") as f:

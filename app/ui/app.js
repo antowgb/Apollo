@@ -1,4 +1,4 @@
-/* Interface d'Apollo. Python pousse les données (apollo.update), les clics repartent en messages. */
+/* Apollo's interface. Python pushes the data (apollo.update), clicks go back as messages. */
 const $ = (id) => document.getElementById(id);
 const ACCENT = { em: '#70E6BD', blue: '#4CA6FF', red: '#FF4242', coral: '#F08A62', stone: '#D4D4CA', mint: '#7FD4B8', lav: '#B9A7FF', gold: '#E6B47B' };
 const D = {};
@@ -7,7 +7,7 @@ function send(act, arg = '') {
   window.webkit.messageHandlers.apollo.postMessage(JSON.stringify({ act, arg: String(arg) }));
 }
 
-/* h('button.row', {act:'app', arg:id}, enfants…) — le texte passe toujours par textContent. */
+/* h('button.row', {act:'app', arg:id}, children…) — text always goes through textContent. */
 function h(spec, attrs, ...children) {
   const [tag, ...classes] = spec.split('.');
   const el = document.createElement(tag || 'div');
@@ -20,7 +20,7 @@ function h(spec, attrs, ...children) {
   for (const c of children.flat()) if (c !== null && c !== false && c !== undefined) el.append(c);
   return el;
 }
-/* Ne reconstruit un bloc que si son contenu a changé : pas de clignotement, survol conservé. */
+/* Rebuilds a block only if its content changed: no flicker, hover kept. */
 const seen = {};
 function fill(id, key, build) {
   const sig = JSON.stringify(key);
@@ -33,14 +33,14 @@ const appIcon = (a, cls) => h('button.app' + (cls || ''), { act: 'app', arg: a.i
   a.icon ? h('img', { src: a.icon, alt: '' }) : h('span.letter', null, a.name[0]));
 
 function repoState(r) {
-  if (r.state === 'diverged' || r.state === 'missing' || r.ship_ok === false) return 'BLOQUÉ';
-  if (r.dirty) return `${r.dirty} À VALIDER`;
-  if (r.ahead) return `${r.ahead} À ENVOYER`;
-  if (r.behind) return `${r.behind} À RÉCUPÉRER`;
-  return 'PROPRE';
+  if (r.state === 'diverged' || r.state === 'missing' || r.ship_ok === false) return 'BLOCKED';
+  if (r.dirty) return `${r.dirty} TO COMMIT`;
+  if (r.ahead) return `${r.ahead} TO PUSH`;
+  if (r.behind) return `${r.behind} TO PULL`;
+  return 'CLEAN';
 }
 
-/* Tous les projets, ceux à traiter d'abord : le nom ouvre le dossier, l'état agit. */
+/* All projects, those needing attention first: the name opens the folder, the state acts. */
 function renderProjects() {
   const g = D.git; if (!g) return;
   const failed = (D.state && D.state.failed) || [];
@@ -48,19 +48,19 @@ function renderProjects() {
   const attention = [...g.attention, ...g.clean.filter(broken)];
   const clean = g.clean.filter((r) => !broken(r));
   const prs = (D.remote && D.remote.prs) || {};
-  // Un titre par catégorie ; dans chacune, ce qui attend quelque chose reste en tête (le tri est stable).
+  // One heading per category; within each, what is waiting stays on top (the sort is stable).
   const sorted = [...attention, ...clean].sort((a, b) => a.rank - b.rank);
   fill('projects', [g.repos, failed, prs], () => sorted.flatMap((r, i) => {
     const fail = broken(r), ship = r.dirty || r.ahead, open = prs[r.id];
-    // Ce qui attend sur GitHub : des commits à récupérer, des pull requests ouvertes.
+    // What is waiting on GitHub: commits to pull, open pull requests.
     const incoming = [
-      r.behind ? h('button.mono.tag.pull', { act: 'project.pull', arg: r.id, title: `Récupérer ${r.behind} commit(s)` }, `↓ ${r.behind}`) : null,
+      r.behind ? h('button.mono.tag.pull', { act: 'project.pull', arg: r.id, title: `Pull ${r.behind} commit${r.behind > 1 ? 's' : ''}` }, `↓ ${r.behind}`) : null,
       open ? h('button.mono.tag.pr', { act: 'web.url', arg: open[0].url, title: open.map((p) => `#${p.number} ${p.title}`).join('\n') }, `PR ${open.length}`) : null];
     const state = fail ? h('button.mono.tag.bad', { act: 'web.url', arg: fail.url, title: fail.workflow }, '✕ BUILD')
-      : ship ? h('button.mono.tag.go', { act: 'project.ship', arg: r.id, title: 'Relire et envoyer' }, `${ship} ↑`)
-        : repoState(r) === 'BLOQUÉ' ? h('span.mono.tag.warn', null, 'BLOQUÉ') : null;
+      : ship ? h('button.mono.tag.go', { act: 'project.ship', arg: r.id, title: 'Review and push' }, `${ship} ↑`)
+        : repoState(r) === 'BLOCKED' ? h('span.mono.tag.warn', null, 'BLOCKED') : null;
     const row = h('div.proj' + (fail || state || r.behind || open ? '.busy' : ''), null,
-      h('button.open', { act: 'project.files', arg: r.id, title: `${r.name} · ${r.branch} · ouvrir le dossier` }, r.name), incoming, state);
+      h('button.open', { act: 'project.files', arg: r.id, title: `${r.name} · ${r.branch} · open the folder` }, r.name), incoming, state);
     return i && sorted[i - 1].category === r.category ? [row] : [h('div.mono.cat', null, (r.category || '').toUpperCase()), row];
   }));
   $('dot').dataset.state = g.summary.status;
@@ -69,12 +69,12 @@ function renderProjects() {
 function renderApps() {
   const a = D.apps; if (!a) return;
   fill('favorites', a.favorites.map((x) => x.id), () => a.favorites.map((x) => appIcon(x)));
-  // Avec l'extension GNOME : une entrée par fenêtre, et le clic revient dessus sans en ouvrir d'autre.
+  // With the GNOME extension: one entry per window, and a click returns to it without opening another.
   const w = D.windows && D.windows.windows;
   const list = w || a.running;
   if (!list) return;
   fill('running', list.map((x) => [x.id, x.title]), () => list.length
-    ? [h('span.mono.muted', null, 'OUVERTES'), ...list.slice(0, 10).map((x) => {
+    ? [h('span.mono.muted', null, 'OPEN'), ...list.slice(0, 10).map((x) => {
       if (!w) return appIcon(x, '.live');
       const app = [...a.running, ...a.favorites].find((y) => y.id === x.app);
       const el = appIcon({ id: x.id, name: x.title || x.name, icon: app && app.icon }, '.live');
@@ -87,7 +87,7 @@ function renderState() {
   const s = D.state; if (!s) return;
   $('date').textContent = s.date;
   fill('agents', s.agents, () => s.agents.length ? s.agents.map((a) => h('button.row.' + a.state, { act: a.app === 'ANTIGRAVITY' ? 'app' : 'claude.open', arg: a.app === 'ANTIGRAVITY' ? 'antigravity.desktop' : a.id, title: `${a.title} · ${a.project} · ${a.label}` },
-    h('i.dot'), h('span.mono.muted.w', null, a.app === 'ANTIGRAVITY' ? 'ANTI' : a.app), h('b', null, a.title), h('span.mono', null, a.ago))) : empty('Aucune session depuis 12 h'));
+    h('i.dot'), h('span.mono.muted.w', null, a.app === 'ANTIGRAVITY' ? 'ANTI' : a.app), h('b', null, a.title), h('span.mono', null, a.ago))) : empty('No session in the last 12 h'));
 }
 
 function renderQuota() {
@@ -95,24 +95,24 @@ function renderQuota() {
   if (!q || !$('gauges').children.length) return;
   let g = $('quota');
   if (!g) {
-    g = h('button.gauge', { id: 'quota', act: 'app', arg: 'antigravity.desktop' }, h('div.ring', null, h('b'), h('small')), h('span.mono', null, 'QUOTA ANTI'));
+    g = h('button.gauge', { id: 'quota', act: 'app', arg: 'antigravity.desktop' }, h('div.ring', null, h('b'), h('small')), h('span.mono', null, 'ANTI QUOTA'));
     $('gauges').append(g);
   }
   const low = q.models[0];
-  const reset = low && low.reset * 1000 > Date.now() ? new Date(low.reset * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const reset = low && low.reset * 1000 > Date.now() ? new Date(low.reset * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '';
   g.firstChild.style.setProperty('--p', low ? low.left : 0);
   g.querySelector('b').textContent = low ? low.left + '%' : '—';
-  g.querySelector('small').textContent = low ? reset : 'ouvre-le';
-  g.title = low ? 'Quota restant\n' + q.models.map((m) => `${m.name} : ${m.left} %`).join('\n') : 'Ouvre Antigravity pour lire ton quota';
+  g.querySelector('small').textContent = low ? reset : 'open it';
+  g.title = low ? 'Remaining quota\n' + q.models.map((m) => `${m.name}: ${m.left}%`).join('\n') : 'Open Antigravity to read your quota';
 }
 
-/* Mes apps, en petit : trois chiffres, une courbe, une ligne par app. Ce qu'Apple ne donne pas n'a pas de colonne. */
+/* My apps, in small: three figures, a curve, one line per app. What Apple does not give has no column. */
 function renderStats() {
   const s = D.stats; if (!s) return;
   $('stats-panel').hidden = !s.apps.length;
-  // Le nom court : « Nova » plutôt que « Running Coach - Nova ».
+  // The short name: "Nova" rather than "Running Coach - Nova".
   const short = (name) => name.split(/: | - /).sort((a, b) => a.split(' ').length - b.split(' ').length || a.length - b.length)[0];
-  const num = (n, digits = 1) => n.toLocaleString('fr-FR', { maximumFractionDigits: digits, notation: n >= 10000 ? 'compact' : 'standard' });
+  const num = (n, digits = 1) => n.toLocaleString('en-US', { maximumFractionDigits: digits, notation: n >= 10000 ? 'compact' : 'standard' });
   fill('stats', [s.apps, s.sales], () => {
     const v = s.sales;
     const funnel = s.apps.some((a) => a.impressions !== undefined);
@@ -120,41 +120,41 @@ function renderStats() {
     const reviews = rated.reduce((n, a) => n + a.reviews, 0);
     const trend = v && v.before ? Math.round((v.week - v.before) * 100 / v.before) : null;
     const kpi = (value, label, cls) => h('div.kpi', null, h('b' + (cls || ''), null, value), h('span.mono', null, label));
-    // Colonnes d'une ligne : [titre, valeur], selon ce qui est disponible.
-    const date = (iso) => new Date(iso + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-    const cols = funnel ? [['IMPRESS.', (a) => a.impressions !== undefined && num(a.impressions)], ['TÉLÉCH.', (a) => a.installs !== undefined && num(a.installs)],
-      ['CONV.', (a) => a.conversion !== undefined && `${num(a.conversion)} %`]]
-      : [v ? ['TÉLÉCH.', (a) => num(a.downloads || 0)] : null, rated.length ? ['NOTE', (a) => a.rating && `${num(a.rating)} ★`] : null].filter(Boolean);
+    // Columns of a line: [title, value], depending on what is available.
+    const date = (iso) => new Date(iso + 'T12:00').toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    const cols = funnel ? [['IMPR.', (a) => a.impressions !== undefined && num(a.impressions)], ['INSTALLS', (a) => a.installs !== undefined && num(a.installs)],
+      ['CONV.', (a) => a.conversion !== undefined && `${num(a.conversion)}%`]]
+      : [v ? ['INSTALLS', (a) => num(a.downloads || 0)] : null, rated.length ? ['RATING', (a) => a.rating && `${num(a.rating)} ★`] : null].filter(Boolean);
     const style = `grid-template-columns: 7px 1fr ${cols.map(() => '46px').join(' ')}`;
     const rank = (a) => ({ ok: 0, wait: 1, bad: 2 }[a.kind] ?? 3);
     const apps = [...s.apps].sort((a, b) => rank(a) - rank(b) || (b.impressions || b.downloads || 0) - (a.impressions || a.downloads || 0));
     const top = v ? Math.max(1, ...v.daily) : 1;
     return [
-      h('div.period.mono', null, `${v ? `DU ${v.from.slice(0, 7) === v.to.slice(0, 7) ? +v.from.slice(8) : date(v.from)} AU ${date(v.to)} · ` : ''}TOUTES MES APPS`.toUpperCase()),
+      h('div.period.mono', null, `${v ? `${date(v.from)} TO ${date(v.to)} · ` : ''}ALL MY APPS`.toUpperCase()),
       h('div.kpis', null,
-        v ? kpi(num(v.week), 'TÉLÉCHARGEMENTS') : null,
-        v ? v.money.slice(0, 1).map((m) => kpi(m.amount.toLocaleString('fr-FR', { style: 'currency', currency: m.currency || 'USD', maximumFractionDigits: 0 }), 'REVENUS', '.gold')) : null,
-        reviews ? kpi(`${num(rated.reduce((n, a) => n + a.rating * a.reviews, 0) / reviews)} ★`, `${reviews} AVIS`, '.gold') : null),
-      v ? h('div.mono.caption', null, `PAR JOUR SUR ${v.daily.length} JOURS` + (trend === null ? '' : ` · ${trend >= 0 ? '+' : ''}${trend} % EN 7 J`)) : null,
+        v ? kpi(num(v.week), 'DOWNLOADS') : null,
+        v ? v.money.slice(0, 1).map((m) => kpi(m.amount.toLocaleString('en-US', { style: 'currency', currency: m.currency || 'USD', maximumFractionDigits: 0 }), 'REVENUE', '.gold')) : null,
+        reviews ? kpi(`${num(rated.reduce((n, a) => n + a.rating * a.reviews, 0) / reviews)} ★`, `${reviews} REVIEW${reviews > 1 ? 'S' : ''}`, '.gold') : null),
+      v ? h('div.mono.caption', null, `PER DAY OVER ${v.daily.length} DAYS` + (trend === null ? '' : ` · ${trend >= 0 ? '+' : ''}${trend}% IN 7 D`)) : null,
       v ? h('div.spark', null, v.daily.map((n, i) => h('i' + (i >= v.daily.length - 7 ? '.now' : ''), { style: `height:${Math.max(6, n * 100 / top)}%`, title: `${n}` }))) : null,
       h('div.table', null,
-        cols.length ? h('div.tr.th.mono', { style }, h('span'), h('span', null, 'APPLICATION'), cols.map(([t]) => h('span', null, t))) : null,
+        cols.length ? h('div.tr.th.mono', { style }, h('span'), h('span', null, 'APP'), cols.map(([t]) => h('span', null, t))) : null,
         apps.map((a) => h('button.tr.' + (a.kind || 'none'), { act: 'web.url', arg: a.url, style, title: [a.name, a.state, a.review].filter(Boolean).join('\n') },
           h('i.dot'), h('b', null, short(a.name)), cols.map(([, value]) => h('span', null, value(a) || '–'))))),
     ];
   });
 }
 
-/* Projets locaux : un clic lance, ou ouvre celui qui tourne déjà (point vert). */
+/* Local projects: a click starts one, or opens the one already running (green dot). */
 function renderLocal() {
   const list = D.local; if (!list) return;
   fill('local', list, () => h('div.chips-grid', null, list.map((p) => h('button.local' + (p.running ? '.on' : ''),
-    { act: 'local', arg: p.name, title: p.running ? `${p.name} tourne · ouvrir` : `Lancer ${p.name}` }, h('i.dot'), h('b', null, p.name)))));
+    { act: 'local', arg: p.name, title: p.running ? `${p.name} is running · open` : `Start ${p.name}` }, h('i.dot'), h('b', null, p.name)))));
 }
 
 function renderSys() {
   const s = D.sys; if (!s) return;
-  const gauges = [['CPU', s.cpu, s.temp.label], ['RAM', s.ram.pct, `${s.ram.used_gb} Go`], ['BATTERIE', s.battery.pct, s.battery.eta]];
+  const gauges = [['CPU', s.cpu, s.temp.label], ['RAM', s.ram.pct, `${s.ram.used_gb} GB`], ['BATTERY', s.battery.pct, s.battery.eta]];
   if (!$('gauges').children.length) {
     $('gauges').append(...gauges.map(([name]) => h('button.gauge', { act: 'system', arg: 'monitor' },
       h('div.ring', null, h('b'), h('small')), h('span.mono', null, name))));
@@ -170,7 +170,7 @@ const render = {
   git: renderProjects, remote: renderProjects, apps: renderApps, state: () => { renderState(); renderQuota(); renderProjects(); }, stats: renderStats,
   sys: () => { renderSys(); renderQuota(); },
   local: renderLocal,
-  disk: () => { $('disk').textContent = `${D.disk.free_gb} Go libres`; },
+  disk: () => { $('disk').textContent = `${D.disk.free_gb} GB free`; },
   windows: renderApps,
   dock: renderDock,
   results: () => showResults(D.results),
@@ -190,8 +190,8 @@ function toast(text, ok = true) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, 2600);
 }
 
-/* Recherche */
-let results = [], cursor = 0, shownFor = '', entered = null;  // entered : Entrée en attente de ses résultats
+/* Search */
+let results = [], cursor = 0, shownFor = '', entered = null;  // entered: Enter waiting for its results
 function showResults(r) {
   if (r.q !== $('q').value) return;
   results = r.items; shownFor = r.q; cursor = 0; paintResults();
@@ -220,10 +220,10 @@ addEventListener('keydown', (e) => {
   }
 });
 
-/* Tous les clics passent ici. */
+/* All clicks go through here. */
 addEventListener('click', (e) => {
   const el = e.target.closest('button'); if (!el) return;
-  if (e.detail) el.blur();  // clic à la souris : le clavier garde sa sélection
+  if (e.detail) el.blur();  // mouse click: the keyboard keeps its selection
   if (el.id === 'edit') { editing = !editing; renderDock(); return; }
   if (el.dataset.dock) { send('dock.edit', el.dataset.dock); return; }
   if (!el.dataset.act) return;
@@ -231,7 +231,7 @@ addEventListener('click', (e) => {
   if (el.classList.contains('result')) closeSearch();
 });
 
-/* Barre du bas : son contenu vient des réglages et se modifie sur place. */
+/* Bottom bar: its content comes from the settings and is edited in place. */
 let editing = false;
 function renderDock() {
   const d = D.dock; if (!d) return;
@@ -242,23 +242,23 @@ function renderDock() {
     else { main.dataset.act = 'dock'; main.dataset.arg = x.id; }
     if (!editing) return main;
     const tool = (label, op, title) => h('button.tool', { title, textContent: label, onclick: (e) => { e.stopPropagation(); send('dock.edit', `${op} ${x.id}`); } });
-    return h('div.slot', null, main, h('div.tools', null, on ? [tool('‹', 'left', 'Déplacer à gauche'), tool('›', 'right', 'Déplacer à droite')] : [], x.custom ? tool('×', 'remove', 'Supprimer') : []));
+    return h('div.slot', null, main, h('div.tools', null, on ? [tool('‹', 'left', 'Move left'), tool('›', 'right', 'Move right')] : [], x.custom ? tool('×', 'remove', 'Remove') : []));
   };
   const add = editing ? h('form.add', { onsubmit: (e) => {
     e.preventDefault();
     const [name, target] = [...e.target.querySelectorAll('input')].map((i) => i.value.trim());
     if (name && target) send('dock.add', JSON.stringify({ name, target }));
-  } }, h('input', { placeholder: 'Nom' }), h('input', { placeholder: 'Adresse ou nom d’app' }), h('button.mini', { type: 'submit', textContent: 'AJOUTER' })) : null;
+  } }, h('input', { placeholder: 'Name' }), h('input', { placeholder: 'Address or app name' }), h('button.mini', { type: 'submit', textContent: 'ADD' })) : null;
   $('dock').replaceChildren(...items.map((x, i) => orb(x, i < d.items.length)),
-    h('button.orb.edit', { id: 'edit' }, h('span', null, editing ? '✓' : '＋'), h('small', null, editing ? 'TERMINÉ' : 'MODIFIER')),
+    h('button.orb.edit', { id: 'edit' }, h('span', null, editing ? '✓' : '＋'), h('small', null, editing ? 'DONE' : 'EDIT')),
     ...(add ? [add] : []));
 }
 
 function tick() {
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  $('clock').textContent = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const hour = now.getHours();
-  const hello = hour < 5 ? 'BONNE NUIT' : hour < 12 ? 'BONJOUR' : hour < 18 ? 'BON APRÈS-MIDI' : 'BONSOIR';
+  const hello = hour < 5 ? 'GOOD NIGHT' : hour < 12 ? 'GOOD MORNING' : hour < 18 ? 'GOOD AFTERNOON' : 'GOOD EVENING';
   $('greeting').textContent = D.name ? `${hello}, ${D.name.toUpperCase()}` : hello;
 }
 tick(); setInterval(tick, 1000);

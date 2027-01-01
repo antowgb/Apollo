@@ -1,4 +1,4 @@
-"""La barre du bas : éléments disponibles, ceux affichés (clé « dock » des réglages) et leurs modifications."""
+"""The bottom bar: available items, those shown ("dock" settings key) and their changes."""
 import json
 import re
 
@@ -6,18 +6,18 @@ import apps
 import config
 
 BUILTIN = {
-    "files": ("⌂", "FICHIERS", ("system", "files")),
+    "files": ("⌂", "FILES", ("system", "files")),
     "terminal": ("❯", "TERMINAL", ("system", "terminal")),
     "mail": ("✉", "MAIL", ("web", "mail")),
-    "calendar": ("▦", "AGENDA", ("web", "calendar")),
+    "calendar": ("▦", "CALENDAR", ("web", "calendar")),
     "github": ("⎇", "GITHUB", ("web", "github")),
     "portfolio": ("◎", "PORTFOLIO", ("web", "portfolio")),
     "appstore": ("A", "APP STORE", ("web", "appstore")),
-    "screenshot": ("⛶", "CAPTURE", ("system", "screenshot")),
-    "monitor": ("∿", "MONITEUR", ("system", "monitor")),
-    "settings": ("⚙", "RÉGLAGES", ("system", "settings")),
-    "lock": ("⏻", "VERROU", ("system", "lock")),
-    "reload": ("↻", "RECHARGER", ("reload", "")),
+    "screenshot": ("⛶", "SCREENSHOT", ("system", "screenshot")),
+    "monitor": ("∿", "MONITOR", ("system", "monitor")),
+    "settings": ("⚙", "SETTINGS", ("system", "settings")),
+    "lock": ("⏻", "LOCK", ("system", "lock")),
+    "reload": ("↻", "RELOAD", ("reload", "")),
 }
 DEFAULT = [k for k in BUILTIN if k not in ("calendar", "monitor")]
 
@@ -49,7 +49,7 @@ def edit(arg):
     cfg = config.load()
     items = catalog(cfg)
     if item_id not in items:
-        return False, "Élément inconnu"
+        return False, "Unknown item"
     shown = [k for k in cfg.get("dock", DEFAULT) if k in items]
     if op == "toggle":
         shown.remove(item_id) if item_id in shown else shown.append(item_id)
@@ -69,7 +69,7 @@ def add(payload):
     data = json.loads(payload)
     name, wanted = data["name"].strip()[:16], data["target"].strip()
     if not name or not wanted:
-        return False, "Il faut un nom et une adresse"
+        return False, "A name and an address are required"
     entry = {"name": name}
     app = next((i for i, a in apps.installed().items() if a.get_display_name().lower() == wanted.lower()), None)
     if app:
@@ -77,7 +77,7 @@ def add(payload):
     elif re.fullmatch(r"(https?://)?[\w-]+(\.[\w-]+)+(:\d+)?(/\S*)?", wanted):
         entry["url"] = wanted if "://" in wanted else "https://" + wanted
     else:
-        return False, f"Ni une adresse ni une app installée : {wanted}"
+        return False, f"Neither an address nor an installed app: {wanted}"
     cfg = config.load()
     custom = cfg.setdefault("dock_custom", [])
     number = 1 + max((int(c["id"][1:]) for c in custom), default=0)
@@ -86,4 +86,4 @@ def add(payload):
     custom.append(entry)
     cfg["dock"] = [*shown, entry["id"]]
     config.save(cfg)
-    return True, f"{name} ajouté à la barre"
+    return True, f"{name} added to the bar"

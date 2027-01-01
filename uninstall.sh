@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Retire ce qu'install.sh a posé. Tes réglages, l'historique et les modèles restent.
+# Removes what install.sh added. Your settings, history and models stay.
 set -euo pipefail
 C="${XDG_CONFIG_HOME:-$HOME/.config}"
 D="$HOME/.local/share"
@@ -12,5 +12,5 @@ rm -f "$C/autostart/cockpit.desktop"
 for link in "$D/fonts/apollo" "$C/cockpit" "$D/gnome-shell/extensions/apollo@weissgerber.dev" "$HOME/.local/bin/cockpit"; do
   [[ ! -L "$link" ]] || rm "$link"
 done
-echo "Retiré. Restent : $C/apollo, $D/apollo et $D/apollo-voice, à effacer à la main si tu n'en veux plus."
-echo "Les raccourcis Super+Espace et Super+J s'enlèvent dans Paramètres > Clavier."
+echo "Removed. Still there: $C/apollo, $D/apollo and $D/apollo-voice. Delete them by hand if you no longer want them."
+echo "Remove the Super+Space, Super+J and Super+I shortcuts in Settings > Keyboard."

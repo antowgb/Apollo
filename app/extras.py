@@ -1,4 +1,4 @@
-"""Les petits services : minuteurs et rappels, calculs, recherche, état d'un dépôt, fermer une application."""
+"""Small services: timers and reminders, calculations, search, repository status, closing an app."""
 import ast
 import datetime
 import json
@@ -18,10 +18,10 @@ import voice_intent
 
 FILE = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "apollo/rappels.json"
 SITES = {"gmail": "https://mail.google.com", "youtube": "https://www.youtube.com", "github": "https://github.com",
-         "agenda": "https://calendar.google.com", "drive": "https://drive.google.com", "google": "https://www.google.com",
+         "agenda": "https://calendar.google.com", "calendar": "https://calendar.google.com", "drive": "https://drive.google.com", "google": "https://www.google.com",
          "app store connect": "https://appstoreconnect.apple.com", "linkedin": "https://www.linkedin.com"}
-HELP = ("Projets : lance, arrête, relance, pull, push · Fichiers : ouvre, déplace, jette · PC : son, lumière, Wi-Fi · "
-        "Minuteur, rappel, calcul, recherche · Tâches : Antigravity")
+HELP = ("Projects: start, stop, restart, pull, push · Files: open, move, trash · PC: sound, brightness, Wi-Fi · "
+        "Timer, reminder, calculation, search · Tasks: Antigravity")
 OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
 
@@ -38,7 +38,7 @@ def save(items):
 
 
 def arm(item):
-    """Le compte à rebours de GLib s'arrête pendant la veille du PC : on revient regarder l'heure."""
+    """GLib's countdown stops while the PC is suspended: come back and check the time."""
     def wait():
         left = item["at"] - datetime.datetime.now().timestamp()
         GLib.timeout_add_seconds(max(1, min(15, int(left) + 1)), ring)
@@ -49,7 +49,7 @@ def arm(item):
                 wait()
             return False
         items = pending()
-        if item in items:  # pas annulé entre-temps
+        if item in items:  # not cancelled in the meantime
             items.remove(item)
             save(items)
             notice.alarm(item["text"])
@@ -59,13 +59,13 @@ def arm(item):
 
 
 def restore():
-    """Au démarrage : les rappels en attente reprennent ; ceux passés entre-temps sonnent tout de suite."""
+    """At startup: pending reminders resume; those that passed in the meantime ring right away."""
     for item in pending():
         arm(item)
 
 
 def when(value):
-    """« 600 » (secondes), « 15:30 » ou « +1 9:00 » (demain) → l'instant."""
+    """"600" (seconds), "15:30" or "+1 9:00" (tomorrow) → the moment."""
     now = datetime.datetime.now()
     if ":" in value:
         days, _, clock = value.strip().rpartition(" ")
@@ -78,9 +78,9 @@ def when(value):
 
 
 def moment(at):
-    """« 09:00 », précédé du jour si ce n'est pas aujourd'hui."""
+    """"09:00", preceded by the day if it is not today."""
     days = (at.date() - datetime.date.today()).days
-    day = "" if days <= 0 else "demain " if days == 1 else f"{at:%d/%m} "
+    day = "" if days <= 0 else "tomorrow " if days == 1 else f"{at:%b} {at.day} "
     return f"{day}{at:%H:%M}"
 
 
@@ -88,8 +88,8 @@ def remind(c):
     try:
         at = when(c["value"])
     except (ValueError, OverflowError):
-        return False, "Dans combien de temps ?"
-    text = c["query"].strip() or "Minuteur terminé"
+        return False, "In how long?"
+    text = c["query"].strip() or "Timer finished"
     if not actions.DRY():
         item = {"at": at.timestamp(), "text": text}
         save(pending() + [item])
@@ -102,9 +102,9 @@ def reminders(c):
     if c["value"] == "cancel":
         if not actions.DRY():
             save([])
-        return True, f"{len(items)} rappel(s) annulé(s)"
+        return True, f"{len(items)} reminder{'' if len(items) == 1 else 's'} cancelled"
     if not items:
-        return True, "Aucun rappel en attente"
+        return True, "No pending reminders"
     return True, " · ".join(f"{moment(datetime.datetime.fromtimestamp(i['at']))} {i['text']}" for i in items[:5])
 
 
@@ -115,44 +115,43 @@ def evaluate(node):
         return OPERATORS[type(node.op)](evaluate(node.left), evaluate(node.right))
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         return -evaluate(node.operand)
-    raise ValueError("calcul")
+    raise ValueError("calculation")
 
 
 def calculate(c):
     try:
         result = evaluate(ast.parse(c["value"], mode="eval").body)
     except (SyntaxError, ValueError, ZeroDivisionError, RecursionError):
-        return False, "Je n'ai pas su calculer"
-    shown = f"{round(result, 2):,}".replace(",", " ").replace(".", ",")
-    return True, "= " + shown.removesuffix(",0")
+        return False, "I could not calculate that"
+    return True, "= " + f"{round(result, 2):,}".removesuffix(".0")
 
 
 def search(c):
     query = c["query"].strip()
     if not query:
-        return False, "Chercher quoi ?"
+        return False, "Search for what?"
     return actions.open_uri("https://www.google.com/search?q=" + urllib.parse.quote_plus(query), f"🔎 {query}")
 
 
 def open_site(c):
     url = SITES.get(c["target"].lower())
-    return actions.web(url, f"✓ {c['target']}") if url else (False, f"Je ne connais pas le site {c['target']}")
+    return actions.web(url, f"✓ {c['target']}") if url else (False, f"I do not know the site {c['target']}")
 
 
 def repo_state(c):
     name = voice_intent.sound(c["target"] or c["query"])
     repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
     if not repo:
-        return False, f"Pas de dépôt « {c['target']} »"
+        return False, f"No repository “{c['target']}”"
     out = subprocess.run(["git", "-C", repo["path"], "status", "-sb", "--porcelain"], capture_output=True, text=True,
                          timeout=10).stdout.splitlines()
     if not out:
-        return False, f"{repo['name']} : dépôt illisible"
+        return False, f"{repo['name']}: unreadable repository"
     changed = len(out) - 1
     ahead, behind = re.search(r"ahead (\d+)", out[0]), re.search(r"behind (\d+)", out[0])
-    parts = [f"{changed} fichier(s) modifié(s)" if changed else "",
-             f"{ahead[1]} commit(s) à envoyer" if ahead else "", f"{behind[1]} à récupérer" if behind else ""]
-    return True, f"{repo['name']} : " + (", ".join(p for p in parts if p) or "propre")
+    parts = [f"{changed} changed file{'' if changed == 1 else 's'}" if changed else "",
+             f"{ahead[1]} commit{'' if ahead[1] == '1' else 's'} to push" if ahead else "", f"{behind[1]} to pull" if behind else ""]
+    return True, f"{repo['name']}: " + (", ".join(p for p in parts if p) or "clean")
 
 
 def close_app(c):
@@ -160,15 +159,15 @@ def close_app(c):
     found = [w for w in (collect.windows() or {}).get("windows", [])
              if wanted and wanted in voice_intent.squash(w.get("name", "") + w.get("app", ""))]
     if not found:
-        return False, f"{c['target']} n'est pas ouvert"
+        return False, f"{c['target']} is not open"
     if actions.DRY():
-        return True, f"DRY fermer {len(found)} fenêtre(s)"
+        return True, f"DRY close {len(found)} window(s)"
     try:
         for w in found:
             collect.bus_call("org.gnome.Shell", "/org/apollo/Windows", "org.apollo.Windows", "Close",
                              GLib.Variant("(u)", (w["id"],)))
     except GLib.Error:
-        return False, "Fermer une fenêtre demande de rouvrir ta session"
+        return False, "Closing a window requires logging out and back in"
     return True, f"✕ {c['target']}"
 
 

@@ -27,6 +27,12 @@
     "tasks_limit": 3,
     "recent_limit": 5
   },
+  "notes": {
+    "dir": "",
+    "inbox": "Inbox",
+    "folder": "Knowledge",
+    "language": "English"
+  },
   "ops": {
     "podman_enabled": true,
     "agent_patterns": [

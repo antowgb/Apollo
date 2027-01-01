@@ -1,4 +1,4 @@
-"""Les projets lancés en un clic : la clé « local » des réglages, puis ceux reconnus dans le dossier des projets."""
+"""Projects started in one click: the "local" settings key, then those recognised in the projects folder."""
 import json
 import os
 import re
@@ -8,12 +8,12 @@ from pathlib import Path
 import config
 
 PROJECTS = config.projects_dir()
-# Des agents et des éditeurs travaillent dans un projet et écoutent un port : ce ne sont pas ses serveurs.
+# Agents and editors work inside a project and listen on a port: they are not its servers.
 AGENTS = {"claude", "codex", "gemini", "antigravity", "agy", "language_server", "code"}
 
 
 def entry(name, folder, command, port=None, path="", needs=()):
-    """`port` : la page à ouvrir. `needs` : autres ports que la commande occupe et qui doivent être libres."""
+    """`port`: the page to open. `needs`: other ports the command uses, which must be free."""
     return {"name": name, "dir": folder, "command": command, "port": port, "path": path, "needs": list(needs)}
 
 
@@ -27,7 +27,7 @@ def entries():
 
 
 def found_projects(known):
-    """Un projet ajouté au dossier apparaît tout seul s'il dit comment se lancer (Expo, ou `npm run dev`)."""
+    """A project added to the folder shows up by itself if it says how to start (Expo, or `npm run dev`)."""
     found = []
     for f in sorted(PROJECTS.glob("*/package.json")):
         name = f.parent.name
@@ -46,7 +46,7 @@ def found_projects(known):
 
 
 def is_agent(pid):
-    """Vrai pour un agent ou un éditeur, lancé directement ou par node, python…"""
+    """True for an agent or an editor, started directly or through node, python…"""
     try:
         names = [Path(f"/proc/{pid}/comm").read_text().strip()]
         names += [os.path.basename(a.decode(errors="ignore")) for a in Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")[:2]]
@@ -56,14 +56,14 @@ def is_agent(pid):
 
 
 def listening():
-    """[(port, dossier du programme qui écoute)] pour les programmes de l'utilisateur."""
+    """[(port, folder of the listening program)] for the user's programs."""
     out = subprocess.run(["ss", "-ltnpH"], capture_output=True, text=True, timeout=5).stdout
     found = []
     for line in out.splitlines():
         port = int(line.split()[3].rsplit(":", 1)[1])
         for pid in re.findall(r"pid=(\d+)", line) or [""]:
             try:
-                # Sans dossier, le port reste compté comme pris mais n'appartient à aucun projet.
+                # Without a folder, the port still counts as taken but belongs to no project.
                 cwd = os.readlink(f"/proc/{pid}/cwd") if pid and not is_agent(pid) else ""
             except OSError:
                 cwd = ""
@@ -77,7 +77,7 @@ def ports_of(e, found):
 
 
 def url_of(e, ports):
-    """La page à ouvrir : le port prévu s'il écoute, sinon celui qu'a pris le serveur."""
+    """The page to open: the expected port if it is listening, otherwise the one the server took."""
     if not e["port"]:
         return ""
     port = e["port"] if e["port"] in ports else (ports[0] if ports else e["port"])

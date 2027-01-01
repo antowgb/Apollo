@@ -1,4 +1,4 @@
-"""Un test par bug corrigé : python3 -m unittest discover tests"""
+"""One test per fixed bug: python3 -m unittest discover tests"""
 import datetime
 import os
 import subprocess
@@ -34,7 +34,7 @@ def steps(said):
     return [(s["action"], s.get("value")) for s in reflex.plan(said, ["Atlas"], memory.Memory()) or []]
 
 
-class Serveurs(unittest.TestCase):
+class Servers(unittest.TestCase):
     def start(self, folder, name):
         script = folder / name
         script.write_text(SERVER)
@@ -44,7 +44,7 @@ class Serveurs(unittest.TestCase):
         self.addCleanup(process.stdout.close)
         return process, int(process.stdout.readline())
 
-    def test_une_session_d_agent_n_est_pas_le_serveur(self):
+    def test_an_agent_session_is_not_the_server(self):
         root = Path(tempfile.mkdtemp()).resolve()
         (root / "Atlas").mkdir()
         entry = local.entry("Atlas", "Atlas", "npm start")
@@ -52,29 +52,33 @@ class Serveurs(unittest.TestCase):
             session, taken = self.start(root / "Atlas", "claude")
             self.assertEqual(local.ports_of(entry, local.listening()), [])
             self.assertFalse(control.running(entry))
-            self.assertIn(taken, [port for port, _ in local.listening()])  # le port reste compté comme pris
+            self.assertIn(taken, [port for port, _ in local.listening()])  # the port still counts as taken
             server, port = self.start(root / "Atlas", "serveur.py")
             self.assertEqual(local.ports_of(entry, local.listening()), [port])
             self.assertTrue(control.stop(entry))
             self.assertIsNotNone(server.wait(2))
             self.assertIsNone(session.poll())
 
-    def test_arreter_un_projet_arrete_ne_bloque_pas_la_suite(self):
+    def test_stopping_a_stopped_project_does_not_block_the_rest(self):
         with mock.patch.dict(os.environ, {"APOLLO_DRY": ""}), mock.patch.object(control, "stop", lambda e: False), \
                 mock.patch.object(local, "entries", lambda: [local.entry("Atlas", "Atlas", "npm start")]):
             ok, text = commands.stop_project({"target": "Atlas", "query": ""})
-        self.assertEqual((ok, text), (True, "Atlas ne tourne pas"))
+        self.assertEqual((ok, text), (True, "Atlas is not running"))
 
 
-class Ordres(unittest.TestCase):
-    def test_couper_et_remettre(self):
+class Orders(unittest.TestCase):
+    def test_mute_and_restore(self):
         self.assertEqual(steps("Coupe le son"), [("volume", "mute")])
         self.assertEqual(steps("Remets le son"), [("volume", "unmute")])
         self.assertEqual(steps("Mets pause"), [("media", "pause")])
         self.assertEqual(steps("Arrête la musique"), [("media", "pause")])
         self.assertEqual(steps("Relance la musique"), [("media", "play")])
+        self.assertEqual(steps("Mute"), [("volume", "mute")])
+        self.assertEqual(steps("Turn the sound back on"), [("volume", "unmute")])
+        self.assertEqual(steps("Stop the music"), [("media", "pause")])
+        self.assertEqual(steps("Resume the music"), [("media", "play")])
 
-    def test_rappel_demain(self):
+    def test_reminder_tomorrow(self):
         for said, value, text in (
                 ("rappelle-moi demain à 9h d'appeler Paul", "+1 9:00", "appeler Paul"),
                 ("rappelle-moi d'appeler Paul à 9h30 demain", "+1 9:30", "appeler Paul"),
@@ -86,8 +90,8 @@ class Ordres(unittest.TestCase):
         tomorrow = datetime.date.today() + datetime.timedelta(days=1)
         self.assertEqual(extras.when("+1 9:00"), datetime.datetime.combine(tomorrow, datetime.time(9)))
 
-    def test_rappel_apres_la_veille(self):
-        """L'échéance se juge à l'heure de l'horloge, pas au temps compté par GLib."""
+    def test_reminder_after_suspend(self):
+        """The deadline is judged by the clock, not by the time counted by GLib."""
         item = {"at": time.time() + 3600, "text": "x"}
         armed, rung = [], []
         with mock.patch.object(extras.GLib, "timeout_add_seconds", lambda s, f: armed.append((s, f))), \
@@ -97,21 +101,23 @@ class Ordres(unittest.TestCase):
             self.assertLessEqual(armed[0][0], 15)
             armed[0][1]()
             self.assertEqual((rung, len(armed)), ([], 2))
-            item["at"] = time.time() - 1  # au réveil, l'heure est passée
+            item["at"] = time.time() - 1  # on wake-up, the time has passed
             armed[1][1]()
         self.assertEqual(rung, ["x"])
 
 
-class Envoi(unittest.TestCase):
-    def test_a_la_voix(self):
+class Push(unittest.TestCase):
+    def test_by_voice(self):
         def plan(said):
             return [(s["action"], s.get("target")) for s in reflex.plan(said, ["Atlas"], memory.Memory()) or []]
 
-        for said in ("push Atlas", "Commit et push Atlas", "envoie Atlas sur GitHub", "fais un push de Atlas"):
+        for said in ("push Atlas", "Commit et push Atlas", "envoie Atlas sur GitHub", "fais un push de Atlas",
+                     "commit and push Atlas", "send Atlas to GitHub", "do a push of Atlas"):
             self.assertEqual(plan(said), [("git_push", "Atlas")], said)
         self.assertEqual(plan("envoie un message à Paul"), [])
+        self.assertEqual(plan("send a message to Paul"), [])
 
-    def test_le_script_commite_et_pousse(self):
+    def test_the_script_commits_and_pushes(self):
         root = Path(tempfile.mkdtemp())
         (root / "bin").mkdir()
         for name, text in (("dialogue", "echo Message choisi"), ("notify-send", "exit 0")):
@@ -132,12 +138,12 @@ class Envoi(unittest.TestCase):
         self.assertEqual(git(root / "distant.git", "rev-parse", "HEAD"), git(root / "projet", "rev-parse", "HEAD"))
         self.assertEqual(git(root / "distant.git", "log", "-1", "--format=%s"), "Message choisi")
 
-    def test_message_propose(self):
-        self.assertEqual(ship.fallback(["app/a.py"]), "Mise à jour : a.py")
-        self.assertEqual(ship.fallback(["a", "b", "c", "d"]), "Mise à jour : a, b et 2 autres")
+    def test_suggested_message(self):
+        self.assertEqual(ship.fallback(["app/a.py"]), "Update: a.py")
+        self.assertEqual(ship.fallback(["a", "b", "c", "d"]), "Update: a, b and 2 others")
         self.assertEqual(ship.clean('\n"Corrige le son."\nbla'), "Corrige le son")
 
-    def test_alerte_d_agent_cliquable(self):
+    def test_clickable_agent_alert(self):
         shown = []
         fake = type("C", (), {"agents": {("CLAUDE", "t"): "run"}, "open_agent": lambda self, a: shown.append(a["id"])})()
         with mock.patch.object(core.notice, "clickable", lambda title, detail, act: act()):
@@ -145,23 +151,23 @@ class Envoi(unittest.TestCase):
         self.assertEqual(shown, ["local_1"])
 
 
-class Reste(unittest.TestCase):
-    def test_projet_cherche_ouvre_son_dossier(self):
+class Others(unittest.TestCase):
+    def test_a_searched_project_opens_its_folder(self):
         with mock.patch.object(actions, "repos", lambda: [{"id": "a", "name": "Atlas"}]), \
                 mock.patch.object(actions.apps, "installed", dict):
             self.assertEqual(actions.search("atl")[0]["act"], "project.files")
 
-    def test_categories_apres_un_commit(self):
+    def test_categories_after_a_commit(self):
         with mock.patch.object(collect, "script", lambda name: {"repos": [{"name": "x", "path": "/nulle/part"}]}):
             self.assertIn("category", collect.git_status()["repos"][0])
 
-    def test_a_cote_n_entre_pas_dans_l_historique(self):
+    def test_overheard_talk_stays_out_of_history(self):
         journal.FILE.unlink(missing_ok=True)
         a = agent.Agent(None, None, lambda *x: None, lambda *x: [{"action": "lock"}])
-        a.handle("quelque chose entendu à côté", [], following=True)
+        a.handle("something overheard nearby", [], following=True)
         self.assertFalse(journal.FILE.exists())
 
-    def test_transcription_bloquee(self):
+    def test_stuck_transcription(self):
         engine = ear.Engine()
         stuck = subprocess.Popen(["sleep", "60"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.addCleanup(stuck.wait)

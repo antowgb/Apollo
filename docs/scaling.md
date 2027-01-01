@@ -7,11 +7,12 @@ Apollo is kept to what one laptop can run: a 4B model on an integrated GPU and s
 - **Model.** Qwen3.5 4B. It handles a few chained steps but does not reason well over many of them.
 - **Speed.** A planned request takes about 2 to 3 seconds, one that goes through the loop about 9.
 - **Planning.** The loop can skip planned steps, not invent new ones.
-- **Language and system.** French, Ubuntu, GNOME Shell 50.
-- **Evals.** 90 sentences and 34 scenes, all written as text.
+- **Language and system.** French and English, Ubuntu, GNOME Shell 50.
+- **Evals.** 90 sentences in French and English, 34 scenes in French only, all written as text.
 
 ## Next steps
 
+- Write the loop scenes in English too.
 - Record the sentences with a real voice and replay them after each change.
 - Match a misheard project name to the closest real one.
 - Run a dedicated wake word detector, to use less battery and wake up less by mistake.

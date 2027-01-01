@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Hôte de secours (GTK3 sous XWayland), tant que l'extension GNOME à jour n'est pas chargée.
+"""Fallback host (GTK3 under XWayland), until the up-to-date GNOME extension is loaded.
 
-La fenêtre ne se ferme jamais : « recharger » ne recharge que la page, et le fond GNOME
-reçoit la même image. L'interface n'envoie que des identifiants ; rien ne passe par un shell.
+The window never closes: "reload" only reloads the page, and the GNOME background
+receives the same picture. The interface only sends identifiers; nothing goes through a shell.
 """
 import os
 import sys
 from pathlib import Path
 
-os.environ.setdefault("GDK_BACKEND", "x11")  # sous Wayland, seul XWayland sait se placer au fond
+os.environ.setdefault("GDK_BACKEND", "x11")  # on Wayland, only XWayland can place itself at the bottom
 
 import gi
 
@@ -32,7 +32,7 @@ class Apollo(Core):
         self.window.set_skip_pager_hint(True)
         self.window.set_keep_below(True)
         self.window.stick()
-        self.window.connect("delete-event", lambda *_: True)  # Alt+F4 ne ferme pas un fond d'écran
+        self.window.connect("delete-event", lambda *_: True)  # Alt+F4 does not close a wallpaper
         self.window.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0.01, 0.01, 0.02, 1))
 
         manager = WebKit2.UserContentManager()
@@ -98,7 +98,7 @@ class Apollo(Core):
             self.page_loaded()
 
     def on_policy(self, _view, decision, kind):
-        # La page ne navigue jamais ailleurs : les liens passent par les actions.
+        # The page never navigates elsewhere: links go through actions.
         if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
             uri = decision.get_navigation_action().get_request().get_uri()
             if not uri.startswith("file://"):

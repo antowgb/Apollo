@@ -1,4 +1,4 @@
-"""Le micro et la transcription, partagés par la veille et la dictée : le moteur ne se charge qu'une fois."""
+"""The microphone and the transcription, shared by the wake listener and dictation: the engine loads only once."""
 import json
 import os
 import queue
@@ -17,14 +17,14 @@ import reflex
 PYTHON = Path.home() / ".local/share/apollo-voice/venv/bin/python"
 WORKER = Path(__file__).with_name("voice_stt.py")
 MIC = ["arecord", "-q", "-f", "S16_LE", "-r", "16000", "-c", "1", "-t", "raw"]
-CHUNK = 1600   # 100 ms à 16 kHz
-PATIENCE = 60  # secondes, chargement du modèle compris, avant de déclarer le moteur bloqué
-IDLE = 600     # veille éteinte : le moteur est libéré après dix minutes sans dictée
+CHUNK = 1600   # 100 ms at 16 kHz
+PATIENCE = 60  # seconds, model loading included, before the engine is declared stuck
+IDLE = 600     # wake listener off: the engine is freed after ten minutes without dictation
 
 
 class Engine:
     def __init__(self, keep=lambda: False):
-        self.keep = keep  # vrai : rester chargé
+        self.keep = keep  # true: stay loaded
         self.lock = threading.Lock()
         self.process = self.timer = None
 
@@ -32,7 +32,7 @@ class Engine:
         if self.process and self.process.poll() is None:
             return
         if not PYTHON.exists():
-            raise RuntimeError("Transcription non installée (voir le README)")
+            raise RuntimeError("Transcription is not installed (see the README)")
         words = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "apollo-mots.txt"
         words.write_text("\n".join(["Apollo", "Antigravity", "terminé", "annule", "pull", "Claude", *agents.projects()]) + "\n")
         self.process = subprocess.Popen([str(PYTHON), str(WORKER), str(words)], stdin=subprocess.PIPE,
@@ -55,11 +55,11 @@ class Engine:
                 if not select.select([self.process.stdout], [], [], PATIENCE)[0]:
                     self.process.kill()
                     self.process = None
-                    raise RuntimeError("La transcription ne répond plus")
+                    raise RuntimeError("Transcription stopped responding")
                 answer = self.process.stdout.readline()
             if not answer:
-                raise RuntimeError("La transcription s'est arrêtée")
-            return reflex.heard(json.loads(answer)["text"])  # « poule » → « pull », partout
+                raise RuntimeError("Transcription stopped")
+            return reflex.heard(json.loads(answer)["text"])  # "poule" → "pull", everywhere
         finally:
             os.unlink(path)
 
@@ -78,8 +78,8 @@ class Engine:
 
 
 class Mic:
-    """Un seul micro, ouvert tant que la veille ou une dictée s'en sert : rien ne se perd entre les deux.
-    Ses blocs ne sont lus que par un seul à la fois."""
+    """A single microphone, open while the wake listener or a dictation uses it: nothing is lost between the two.
+    Its blocks are read by only one of them at a time."""
 
     def __init__(self, argv=MIC):
         self.argv = argv
@@ -103,7 +103,7 @@ class Mic:
 
     def open(self):
         process, sound = subprocess.Popen(self.argv, stdout=subprocess.PIPE), self.sound
-        while not sound.empty():  # ce qui restait d'avant n'a plus cours
+        while not sound.empty():  # leftovers from before no longer apply
             sound.get_nowait()
 
         def read():
@@ -119,10 +119,10 @@ class Mic:
 
 
 def next_frame(sound, levels):
-    """(son, niveau, est-ce de la voix) ; le seuil suit le bruit de la pièce."""
+    """(sound, level, is it voice); the threshold follows the room noise."""
     data = sound.get(timeout=5)
     if data is None:
-        raise RuntimeError("Micro indisponible")
+        raise RuntimeError("Microphone unavailable")
     level = float(np.sqrt(np.mean(np.frombuffer(data, np.int16).astype(np.float32) ** 2)))
     levels.append(level)
     del levels[:-100]

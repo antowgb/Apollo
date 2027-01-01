@@ -1,4 +1,4 @@
-// Shader du trou noir.
+// Black hole shader.
 const VERTEX = `
 attribute vec2 aPos;
 void main() {

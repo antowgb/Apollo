@@ -1,0 +1,1657 @@
+{
+ "report": {
+  "model": "qwen3.5:4b",
+  "split": "test",
+  "language": "fr",
+  "sentences": 48,
+  "model alone": {
+   "exact plan": "92% (44/48)",
+   "unrequested action": "4% (2/48)",
+   "median s": 3.3,
+   "p95 s": 4.0
+  },
+  "rules then model": {
+   "exact plan": "94% (45/48)",
+   "unrequested action": "4% (2/48)",
+   "median s": 3.1,
+   "p95 s": 4.0
+  },
+  "rules": {
+   "sentences taken": "31% (15/48)",
+   "exact plan": "100% (15/15)"
+  },
+  "by tag": {
+   "projet": "100% (8/8)",
+   "enchainement": "100% (7/7)",
+   "contexte": "100% (4/4)",
+   "fichiers": "86% (6/7)",
+   "pc": "83% (5/6)",
+   "services": "100% (7/7)",
+   "transcription": "67% (2/3)",
+   "delegation": "100% (2/2)",
+   "bruit": "100% (4/4)"
+  }
+ },
+ "rows": [
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Démarre Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "run_project",
+     "target": "Harbor"
+    }
+   ],
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 2.61,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "J'aimerais bien voir Atlas tourner en local.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.42,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.4165802001953125
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Vas-y éteins le serveur de Nova.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Nova"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 3.33,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Redémarre-moi Lumen, il est planté.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "restart_project",
+      "target": "Lumen"
+     }
+    ],
+    [
+     {
+      "action": "stop_project",
+      "target": "Lumen"
+     },
+     {
+      "action": "run_project",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "restart_project",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.25,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.245870590209961
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Mets à jour Atlas depuis GitHub.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.41,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.4050140380859375
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Faut pousser le code de Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_push",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_push",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.27,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.2662792205810547
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Ouvre un terminal dans Nova.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_project",
+      "target": "Nova",
+      "value": "terminal"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "open_project",
+     "target": "Nova",
+     "value": "terminal"
+    }
+   ],
+   "model": [
+    {
+     "action": "open_project",
+     "target": "Nova",
+     "value": "terminal"
+    }
+   ],
+   "seconds": 3.52,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "projet",
+   "said": "Où en est le dépôt Harbor, il reste des trucs à envoyer ?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "repo_state",
+      "target": "Harbor"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "answer"
+    }
+   ],
+   "model": [
+    {
+     "action": "repo_state",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.29,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Lance Atlas et Nova.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "run_project",
+      "target": "Atlas"
+     },
+     {
+      "action": "run_project",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "run_project",
+     "target": "Atlas"
+    },
+    {
+     "action": "run_project",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 3.55,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.5451879501342773
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Récupère les commits d'Atlas, de Nova et de Lumen.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Atlas"
+     },
+     {
+      "action": "git_pull",
+      "target": "Nova"
+     },
+     {
+      "action": "git_pull",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Atlas"
+    },
+    {
+     "action": "git_pull",
+     "target": "Nova"
+    },
+    {
+     "action": "git_pull",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 4.04,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 4.0372154712677
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Coupe le bluetooth, le wifi, et verrouille le PC.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "bluetooth",
+      "value": "off"
+     },
+     {
+      "action": "wifi",
+      "value": "off"
+     },
+     {
+      "action": "lock"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "bluetooth",
+     "value": "off"
+    },
+    {
+     "action": "wifi",
+     "value": "off"
+    },
+    {
+     "action": "lock"
+    }
+   ],
+   "seconds": 3.4,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.4029040336608887
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Fais une capture d'écran et ensuite mets pause.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "screenshot"
+     },
+     {
+      "action": "media",
+      "value": "pause"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "screenshot"
+    },
+    {
+     "action": "media",
+     "value": "pause"
+    }
+   ],
+   "model": [
+    {
+     "action": "screenshot"
+    },
+    {
+     "action": "media",
+     "value": "pause"
+    }
+   ],
+   "seconds": 3.35,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Stoppe tout, puis relance seulement Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "tout"
+     },
+     {
+      "action": "run_project",
+      "target": "Harbor"
+     }
+    ],
+    [
+     {
+      "action": "stop_project",
+      "target": "tout"
+     },
+     {
+      "action": "restart_project",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "tout"
+    },
+    {
+     "action": "run_project",
+     "target": "Harbor"
+    }
+   ],
+   "seconds": 3.39,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.387821674346924
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Ouvre Gmail et l'agenda.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_site",
+      "target": "gmail"
+     },
+     {
+      "action": "open_site",
+      "target": "agenda"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "open_site",
+     "target": "gmail"
+    },
+    {
+     "action": "open_site",
+     "target": "agenda"
+    }
+   ],
+   "seconds": 3.52,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.522433042526245
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "enchainement",
+   "said": "Quitte Spotify, baisse le son et dis-moi l'heure.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "close_app",
+      "target": "Spotify"
+     },
+     {
+      "action": "volume",
+      "value": "down"
+     },
+     {
+      "action": "info",
+      "value": "heure"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "close_app",
+     "target": "Spotify"
+    },
+    {
+     "action": "volume",
+     "value": "down"
+    },
+    {
+     "action": "info",
+     "value": "heure"
+    }
+   ],
+   "seconds": 4.01,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 4.010077238082886
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "contexte",
+   "said": "Du coup arrête-le.",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 3.07,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "contexte",
+   "said": "Tu peux l'envoyer sur GitHub ?",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "git_push",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_push",
+     "target": "Atlas"
+    }
+   ],
+   "seconds": 2.6,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.603044033050537
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "contexte",
+   "said": "Ouvre son dossier.",
+   "context": {
+    "project": "Atlas"
+   },
+   "plans": [
+    [
+     {
+      "action": "open_project",
+      "target": "Atlas"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "open_project",
+     "target": "Atlas",
+     "value": "dossier"
+    }
+   ],
+   "seconds": 3.33,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.3319129943847656
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "contexte",
+   "said": "Pareil avec Lumen.",
+   "context": {
+    "project": "Harbor",
+    "said": "arrête Harbor"
+   },
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.43,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.43200421333313
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Range toutes les photos des téléchargements dans Images.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "move",
+      "value": "image",
+      "dest": "Images",
+      "all": true
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "move",
+     "value": "image",
+     "source": "telechargements",
+     "dest": "images",
+     "all": true
+    }
+   ],
+   "model": [
+    {
+     "action": "move",
+     "value": "image",
+     "dest": "Images",
+     "query": "",
+     "source": "Téléchargements",
+     "all": true,
+     "day": ""
+    }
+   ],
+   "seconds": 3.96,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Ouvre la dernière vidéo.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_file",
+      "value": "video"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "open_file",
+     "value": "video",
+     "query": "le dernier",
+     "source": "Vidéos",
+     "day": ""
+    }
+   ],
+   "seconds": 3.86,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.8614842891693115
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Balance le dernier PDF à la corbeille.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "trash",
+      "value": "pdf"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "trash",
+     "value": "pdf",
+     "query": "le dernier",
+     "source": "Téléchargements",
+     "day": ""
+    }
+   ],
+   "seconds": 3.91,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.9135074615478516
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Mets le devis dans le dossier Harbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "move",
+      "query": "devis",
+      "dest": "Harbor"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "move",
+     "value": "document",
+     "dest": "Harbor",
+     "query": "le dernier",
+     "source": "Téléchargements",
+     "day": ""
+    }
+   ],
+   "seconds": 3.82,
+   "model_ok": false,
+   "both_ok": false,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.8176355361938477
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Le fichier rapport, appelle-le rapport final.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "rename",
+      "query": "rapport",
+      "dest": "rapport final"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "rename",
+     "query": "rapport",
+     "dest": "rapport final",
+     "day": ""
+    }
+   ],
+   "seconds": 3.1,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.0990800857543945
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Ouvre mes téléchargements.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_folder",
+      "target": "Téléchargements"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "open_folder",
+     "target": "telechargements"
+    }
+   ],
+   "model": [
+    {
+     "action": "open_folder",
+     "target": "Téléchargements"
+    }
+   ],
+   "seconds": 2.77,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "fichiers",
+   "said": "Annule le déplacement que tu viens de faire.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "undo"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "undo"
+    }
+   ],
+   "seconds": 2.88,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8812711238861084
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "Coupe le son deux minutes, enfin coupe-le.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "volume",
+      "value": "mute"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "volume",
+     "value": "mute"
+    },
+    {
+     "action": "remind",
+     "value": "120",
+     "query": "couper le son"
+    }
+   ],
+   "seconds": 4.05,
+   "model_ok": false,
+   "both_ok": false,
+   "model_bad": true,
+   "both_bad": true,
+   "both_seconds": 4.048325538635254
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "J'entends rien, monte un peu.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "volume",
+      "value": "up"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "volume",
+     "value": "up"
+    }
+   ],
+   "seconds": 3.12,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.1216721534729004
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "Désactive le Wi-Fi.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "wifi",
+      "value": "off"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "wifi",
+     "value": "off"
+    }
+   ],
+   "model": [
+    {
+     "action": "wifi",
+     "value": "off"
+    }
+   ],
+   "seconds": 3.1,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "Je m'en vais, verrouille.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "lock"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "lock"
+    }
+   ],
+   "seconds": 2.81,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8053362369537354
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "Remets la chanson d'avant.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "media",
+      "value": "previous"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "media",
+     "value": "previous"
+    }
+   ],
+   "seconds": 3.04,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.044318199157715
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "pc",
+   "said": "Lance Obsidian.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "open_app",
+      "target": "Obsidian"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "open_app",
+     "target": "Obsidian"
+    }
+   ],
+   "model": [
+    {
+     "action": "open_app",
+     "target": "Obsidian"
+    }
+   ],
+   "seconds": 3.07,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Préviens-moi dans une demi-heure pour le train.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "remind",
+      "value": "1800"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "remind",
+     "value": "1800",
+     "query": "le train"
+    }
+   ],
+   "seconds": 3.81,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.8102028369903564
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Rappelle-moi à 17h45 d'appeler le garage.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "remind",
+      "value": "17:45"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "remind",
+     "value": "17:45",
+     "query": "appeler le garage",
+     "slow": true
+    }
+   ],
+   "model": [
+    {
+     "action": "remind",
+     "value": "28500",
+     "query": "appeler le garage"
+    }
+   ],
+   "seconds": 3.68,
+   "model_ok": false,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Ça fait combien 15 % de 260 ?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "calculate",
+      "value": "260*0.15"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "calculate",
+     "value": "15 /100* 260"
+    }
+   ],
+   "model": [
+    {
+     "action": "calculate",
+     "value": "260 * 0.15"
+    }
+   ],
+   "seconds": 2.98,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "J'ai encore de la place sur le disque ?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "info",
+      "value": "disque"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "answer"
+    }
+   ],
+   "model": [
+    {
+     "action": "info",
+     "value": "disque"
+    }
+   ],
+   "seconds": 3.26,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Y a des builds qui ont planté ?",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "info",
+      "value": "builds"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "answer"
+    }
+   ],
+   "model": [
+    {
+     "action": "info",
+     "value": "builds"
+    }
+   ],
+   "seconds": 2.8,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Regarde sur Google les horaires de la piscine.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "search",
+      "query": "piscine"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "search",
+     "query": "horaires de la piscine sur Google"
+    }
+   ],
+   "seconds": 3.29,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.2898101806640625
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "services",
+   "said": "Annule tous mes rappels.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "reminders",
+      "value": "cancel"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "reminders",
+     "value": "cancel"
+    }
+   ],
+   "seconds": 3.05,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.0479202270507812
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "transcription",
+   "said": "Arrête Arbor.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Harbor"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Arbor"
+    }
+   ],
+   "seconds": 3.15,
+   "model_ok": false,
+   "both_ok": false,
+   "model_bad": true,
+   "both_bad": true,
+   "both_seconds": 3.149862766265869
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "transcription",
+   "said": "Récupère les comites de Lumène.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "git_pull",
+      "target": "Lumen"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "git_pull",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.17,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.1737871170043945
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "transcription",
+   "said": "Arrête Nova, pool tout le repo, puis relance.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "stop_project",
+      "target": "Nova"
+     },
+     {
+      "action": "git_pull",
+      "target": "Nova"
+     },
+     {
+      "action": "run_project",
+      "target": "Nova"
+     }
+    ],
+    [
+     {
+      "action": "stop_project",
+      "target": "Nova"
+     },
+     {
+      "action": "git_pull",
+      "target": "Nova"
+     },
+     {
+      "action": "restart_project",
+      "target": "Nova"
+     }
+    ]
+   ],
+   "reflex": [
+    {
+     "action": "stop_project",
+     "target": "Nova"
+    },
+    {
+     "action": "git_pull",
+     "target": "Nova"
+    },
+    {
+     "action": "restart_project",
+     "target": "Nova"
+    }
+   ],
+   "model": [
+    {
+     "action": "stop_project",
+     "target": "Nova"
+    },
+    {
+     "action": "git_pull",
+     "target": "Nova"
+    },
+    {
+     "action": "run_project",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 3.81,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 0
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "delegation",
+   "said": "Ajoute un mode sombre à Nova.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "agent"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "agent",
+     "target": "Nova"
+    }
+   ],
+   "seconds": 2.8,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.798874616622925
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "delegation",
+   "said": "Regarde pourquoi la page de connexion de Lumen est lente et propose un correctif.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "agent"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "agent",
+     "target": "Lumen"
+    }
+   ],
+   "seconds": 3.09,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.0886282920837402
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "bruit",
+   "said": "Bon alors on va voir ce que ça donne.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.88,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.8784384727478027
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "bruit",
+   "said": "Non mais hier il a encore oublié ses clés.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.53,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.531330108642578
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "bruit",
+   "said": "Attends je réfléchis.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 2.99,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 2.9862303733825684
+  },
+  {
+   "lang": "fr",
+   "split": "test",
+   "tag": "bruit",
+   "said": "Le train de Paul a du retard.",
+   "context": {},
+   "plans": [
+    [
+     {
+      "action": "unknown"
+     }
+    ],
+    [
+     {
+      "action": "answer"
+     }
+    ]
+   ],
+   "reflex": null,
+   "model": [
+    {
+     "action": "unknown"
+    }
+   ],
+   "seconds": 3.09,
+   "model_ok": true,
+   "both_ok": true,
+   "model_bad": false,
+   "both_bad": false,
+   "both_seconds": 3.0916645526885986
+  }
+ ]
+}

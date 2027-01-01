@@ -1,5 +1,5 @@
 [Unit]
-Description=Modèle local d'Apollo (Ollama, sur ce PC uniquement)
+Description=Apollo local model (Ollama, this computer only)
 
 [Service]
 ExecStart=%h/.local/share/ollama-app/bin/ollama serve

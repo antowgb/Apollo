@@ -1,4 +1,4 @@
-"""La boucle d'agent, sans modèle : les décisions sont écrites d'avance."""
+"""The agent loop without a model: the decisions are written in advance."""
 import json
 import os
 import sys
@@ -22,7 +22,7 @@ RUN = {"action": "run_project", "target": "Atlas"}
 SEE = {"action": "project_status", "target": "Atlas"}
 
 
-class Boucle(unittest.TestCase):
+class Loop(unittest.TestCase):
     def agent(self, plan, decisions, answers=None):
         self.ran, self.offered = [], []
         decisions = iter(decisions)
@@ -38,49 +38,49 @@ class Boucle(unittest.TestCase):
 
         return agent.Agent(run, None, lambda *_: None, lambda *_: [dict(s) for s in plan], decide=decide)
 
-    def test_regarde_avant_d_agir(self):
+    def test_looks_before_acting(self):
         a = self.agent([RUN], [SEE, RUN])
         self.assertTrue(a.handle("si Atlas ne tourne pas, lance-le", ["Atlas"])[0])
         self.assertEqual(self.ran, ["project_status", "run_project"])
-        self.assertEqual(self.offered[0], [])  # rien d'autre que regarder au premier tour
+        self.assertEqual(self.offered[0], [])  # nothing but looking on the first turn
 
-    def test_condition_fausse(self):
+    def test_false_condition(self):
         a = self.agent([RUN], [SEE, None], {"project_status": (True, "Atlas tourne")})
         self.assertEqual(a.handle("si Atlas ne tourne pas, lance-le", ["Atlas"]), (True, "Atlas tourne"))
         self.assertEqual(self.ran, ["project_status"])
 
-    def test_ne_tourne_pas_en_rond(self):
+    def test_does_not_go_round_in_circles(self):
         a = self.agent([RUN], [SEE] * 20)
         a.handle("si Atlas ne tourne pas, lance-le", ["Atlas"])
         self.assertEqual(self.ran, ["project_status"])
 
-    def test_un_nombre_de_tours_borne(self):
+    def test_bounded_number_of_turns(self):
         looks = [{"action": "find_files", "query": str(i)} for i in range(50)]
         a = self.agent([RUN], looks)
         a.handle("si Atlas ne tourne pas, lance-le", ["Atlas"])
         self.assertEqual(len(self.ran), loop.ROUNDS)
 
-    def test_un_echec_arrete(self):
-        a = self.agent([RUN, {"action": "lock"}], [SEE, RUN, {"action": "lock"}], {"run_project": (False, "port pris")})
+    def test_a_failure_stops(self):
+        a = self.agent([RUN, {"action": "lock"}], [SEE, RUN, {"action": "lock"}], {"run_project": (False, "port taken")})
         self.assertFalse(a.handle("si Atlas ne tourne pas, lance-le et verrouille", ["Atlas"])[0])
         self.assertNotIn("lock", self.ran)
 
-    def test_la_corbeille_demande_toujours(self):
+    def test_the_trash_always_asks(self):
         trash = {"action": "trash", "value": "pdf", "all": True}
-        with mock.patch.object(tools.TOOLS["trash"], "confirm", lambda step: "3 fichiers → corbeille ?"):
+        with mock.patch.object(tools.TOOLS["trash"], "confirm", lambda step: "3 files → trash?"):
             a = self.agent([trash], [{"action": "info", "value": "disque"}, trash])
-            self.assertIn("corbeille ?", a.handle("si le disque est plein, jette tous les pdf", [])[1])
+            self.assertIn("trash?", a.handle("si le disque est plein, jette tous les pdf", [])[1])
             self.assertEqual(self.ran, ["info"])
             a.handle("oui", [])
         self.assertEqual(self.ran, ["info", "trash"])
 
-    def test_sans_condition_pas_de_boucle(self):
+    def test_no_condition_no_loop(self):
         a = self.agent([RUN], [])
         a.handle("Atlas, il me le faut", ["Atlas"])
         self.assertEqual((self.ran, self.offered), (["run_project"], []))
 
-    def test_fichier_cherche_ailleurs(self):
-        tries = iter([(False, "Aucun fichier trouvé dans Téléchargements"), (True, "✓ bail.pdf")])
+    def test_file_searched_elsewhere(self):
+        tries = iter([(False, "No file found in Téléchargements"), (True, "✓ bail.pdf")])
         ask = {"action": "open_file", "value": "", "query": "bail"}
         a = self.agent([ask], [{"action": "find_files", "query": "bail"}, {**ask, "source": "Documents"}])
         ran = a.run
@@ -88,49 +88,53 @@ class Boucle(unittest.TestCase):
         self.assertEqual(a.handle("montre voir le bail", []), (True, "✓ bail.pdf"))
         self.assertEqual(self.ran, ["open_file", "find_files", "open_file"])
 
-    def test_hors_du_plan_rien(self):
+    def test_nothing_outside_the_plan(self):
         a = self.agent([RUN], [SEE, {"action": "run_project", "target": "Nova"}])
         a.handle("si Atlas ne tourne pas, lance-le", ["Atlas", "Nova"])
         self.assertEqual(self.ran, ["project_status"])
 
-    def test_l_etape_garde_tous_ses_champs(self):
+    def test_the_step_keeps_all_its_fields(self):
         move = {"action": "move", "value": "pdf", "dest": "Documents", "day": "hier", "all": True}
         self.assertEqual(loop.planned({"action": "move", "value": "pdf", "dest": "Documents", "all": True}, [move]), move)
 
     def test_condition(self):
         for said, yes in (("si Atlas tourne, arrête-le", True), ("lance Atlas s'il est arrêté", True), ("lance Atlas s'il te plaît", False),
-                          ("lance Atlas si tu peux", False), ("lance Atlas aussi", False)):
+                          ("lance Atlas si tu peux", False), ("lance Atlas aussi", False),
+                          ("if Atlas is running, stop it", True), ("start Atlas unless it is running", True),
+                          ("start Atlas if you can", False), ("start Atlas if it's ok", False), ("start Atlas too", False)):
             self.assertEqual(loop.conditional(said, [RUN]), yes, said)
         self.assertFalse(loop.conditional("dis-moi si Atlas tourne", [SEE]))
+        self.assertFalse(loop.conditional("tell me if Atlas is running", [SEE]))
 
 
 class Format(unittest.TestCase):
-    """Ce que le modèle peut répondre pendant la boucle."""
+    """What the model may answer during the loop."""
 
     def offered(self, *args):
         return {form["properties"]["action"]["enum"][0]: form["properties"] for form in tools.choices(*args)["anyOf"]}
 
-    def test_seulement_lire_le_plan_ou_finir(self):
+    def test_only_read_the_plan_or_finish(self):
         forms = self.offered([RUN], ["Atlas", "Nova"])
         self.assertEqual({n for n in forms if n != "finish" and not tools.TOOLS[n].reads}, {"run_project"})
-        self.assertEqual(forms["run_project"]["target"], {"enum": ["Atlas"]})  # pas un autre projet
+        self.assertEqual(forms["run_project"]["target"], {"enum": ["Atlas"]})  # not another project
 
-    def test_un_nouvel_essai_ne_change_que_le_lieu(self):
+    def test_a_retry_only_changes_the_place(self):
         form = self.offered([{"action": "move", "value": "pdf", "dest": "Documents"}], [], True)["move"]
         self.assertEqual(form["dest"], {"enum": ["Documents"]})
         self.assertEqual(form["source"], {"type": "string"})
 
 
-class Garde(unittest.TestCase):
-    def test_un_bruit_ne_touche_pas_tous_les_projets(self):
+class Guard(unittest.TestCase):
+    def test_noise_does_not_touch_every_project(self):
         pulls = [{"action": "git_pull", "target": n} for n in ("Atlas", "Nova")]
         self.assertTrue(brain.sprayed(pulls, "Ta poule."))
         self.assertFalse(brain.sprayed(pulls, "récupère les commits d'Atlas et de Nova"))
         self.assertFalse(brain.sprayed(pulls, "récupère tous les commits"))
+        self.assertFalse(brain.sprayed(pulls, "pull everything"))
 
 
-class Reglages(unittest.TestCase):
-    def test_l_exemple_n_est_jamais_modifie(self):
+class Settings(unittest.TestCase):
+    def test_the_example_is_never_modified(self):
         before = config.EXAMPLE.read_text()
         with mock.patch.object(config, "USER", Path(tempfile.mkdtemp()) / "apollo/config.json"):
             cfg = config.load()
@@ -139,13 +143,14 @@ class Reglages(unittest.TestCase):
             self.assertEqual(config.load()["dock"], ["lock"])
         self.assertEqual(config.EXAMPLE.read_text(), before)
 
-    def test_chercher_dans_tous_les_dossiers(self):
+    def test_search_in_all_folders(self):
         root = Path(tempfile.mkdtemp())
         for name in ("a", "b"):
             (root / name).mkdir()
         (root / "b/contrat-bail.pdf").touch()
         with mock.patch.object(commands, "folders", lambda: {"telechargements": root / "a", "documents": root / "b"}):
-            self.assertEqual(commands.find_files({"query": "bail", "value": "", "source": ""}), (True, "contrat-bail.pdf dans b"))
+            self.assertEqual(commands.find_files({"query": "bail", "value": "", "source": ""}), (True, "contrat-bail.pdf in b"))
+        self.assertEqual(commands.folder("my Downloads folder"), commands.folder("Téléchargements"))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
-"""Ce qu'Apollo fait lui-même, sans ouvrir de fenêtre inutile.
+"""What Apollo does itself, without opening useless windows.
 
-Fichiers : seulement dans le dossier personnel, jamais les dossiers cachés, rien n'est écrasé ni supprimé
-pour de bon (corbeille), et le dernier déplacement s'annule.
+Files: only inside the home folder, never hidden folders, nothing is overwritten or deleted for good
+(trash), and the last move can be undone.
 """
 import datetime
 import json
@@ -23,13 +23,24 @@ import voice_intent
 
 HOME = Path.home()
 JOURNAL = Path(os.environ.get("XDG_CACHE_HOME", HOME / ".cache")) / "cockpit/undo.json"
-MOST = 200 # au-delà, c'est trop pour une phrase dite à la volée
+MOST = 200 # beyond that, too much for a sentence said on the fly
 TYPES = {"pdf": "pdf", "image": "png jpg jpeg webp gif heic svg", "video": "mp4 mov mkv webm",
          "audio": "mp3 wav m4a ogg flac", "document": "pdf doc docx odt txt md xlsx pptx csv"}
 
 
 def special(kind, fallback):
     return Path(GLib.get_user_special_dir(kind) or HOME / fallback)
+
+
+# English names of the known folders → their internal key.
+ALIASES = {"downloads": "telechargements", "pictures": "images", "music": "musique", "desktop": "bureau", "screenshots": "captures"}
+
+
+def known_name(name):
+    """A folder name as said ("my Downloads folder", "mes images") → the key in folders()."""
+    name = re.sub(r"^(?:mes|les|my|the) | folder$", "", name.strip(), flags=re.I)
+    key = voice_intent.squash(name)
+    return ALIASES.get(key, key)
 
 
 def folders():
@@ -43,15 +54,15 @@ def folders():
 
 
 def folder(name, default=None):
-    """Un dossier nommé à la voix : connu, ou un sous-dossier d'un dossier connu."""
+    """A folder named by voice: a known one, or a subfolder of a known one."""
     if not name.strip():
         return default
     if any(p.startswith(".") for p in re.split(r"[/\\]", name.strip())):
-        raise ValueError("Ce dossier-là, je n'y touche pas")
+        raise ValueError("I don't touch that folder")
     known = folders()
-    parts = [p for p in re.split(r"[/\\]| dans | de ", name.strip()) if p]
+    parts = [p for p in re.split(r"[/\\]| dans | de | in | of ", name.strip()) if p]
     for base_name, rest in ((parts[-1], parts[:-1][::-1]), (parts[0], parts[1:])):
-        base = known.get(voice_intent.squash(base_name).removeprefix("mes").removeprefix("les"))
+        base = known.get(known_name(base_name))
         if base:
             for part in rest:
                 child = next((c for c in base.iterdir() if c.is_dir() and voice_intent.squash(c.name) == voice_intent.squash(part)), None)
@@ -62,23 +73,24 @@ def folder(name, default=None):
         child = next((c for c in base.iterdir() if c.is_dir() and voice_intent.squash(c.name) == wanted), None)
         if child:
             return safe(child)
-    raise ValueError(f"Je ne connais pas le dossier « {name} »")
+    raise ValueError(f"I don't know the folder “{name}”")
 
 
 def safe(path):
-    """Dans le dossier personnel, sans passer par un dossier caché."""
+    """Inside the home folder, without going through a hidden folder."""
     real = path.resolve()
     if not real.is_relative_to(HOME) or any(p.startswith(".") for p in real.relative_to(HOME).parts):
-        raise ValueError("Ce dossier-là, je n'y touche pas")
+        raise ValueError("I don't touch that folder")
     return real
 
 
 def files(source, query, kind, several, day="", place=None):
-    """Les fichiers visés, le plus récent d'abord. Sans « tous », un seul."""
+    """The files meant, most recent first. Without "all", only one."""
     place = place or folder(source, folders()["telechargements"])
     suffixes = TYPES.get(kind, kind).split()
     words = [voice_intent.squash(w) for w in query.split()]
-    words = [w for w in words if len(w) > 1 and w not in ("le", "la", "les", "dernier", "derniere", "fichier", "fichiers", "tous", "mes", "un", "une", "de", "du", "hier", "aujourdhui")]
+    words = [w for w in words if len(w) > 1 and w not in ("le", "la", "les", "dernier", "derniere", "fichier", "fichiers", "tous", "mes", "un", "une", "de", "du", "hier", "aujourdhui",
+                                           "the", "my", "an", "last", "latest", "file", "files", "all", "of", "from", "in", "yesterday", "today")]
     found = [f for f in place.iterdir() if f.is_file() and not f.name.startswith(".")
              and (not suffixes or f.suffix.lower().lstrip(".") in suffixes)
              and all(w in voice_intent.squash(f.name) for w in words)]
@@ -88,25 +100,25 @@ def files(source, query, kind, several, day="", place=None):
         found = [f for f in found if datetime.date.fromtimestamp(f.stat().st_mtime) == wanted]
     found.sort(key=lambda f: f.stat().st_mtime, reverse=True)
     if not found:
-        raise ValueError(f"Aucun fichier trouvé dans {place.name}")
+        raise ValueError(f"No file found in {place.name}")
     if several:
         if not words and not suffixes:
-            raise ValueError("Dis-moi quels fichiers : un nom ou un type")
+            raise ValueError("Tell me which files: a name or a type")
         if len(found) > MOST:
-            raise ValueError(f"{len(found)} fichiers : précise, c'est trop d'un coup")
+            raise ValueError(f"{len(found)} files: be more specific, that is too many at once")
         return found
     return found[:1]
 
 
 def label(found):
-    return found[0].name if len(found) == 1 else f"{len(found)} fichiers"
+    return found[0].name if len(found) == 1 else f"{len(found)} files"
 
 
 def relocate(pairs):
-    """Déplace sans rien écraser, et note de quoi revenir en arrière."""
+    """Moves without overwriting anything, and records how to go back."""
     taken = [t.name for _, t in pairs if t.exists()]
     if taken:
-        raise ValueError(f"« {taken[0]} » existe déjà là-bas : je n'ai rien touché")
+        raise ValueError(f"“{taken[0]}” already exists there: nothing was touched")
     done = []
     for origin, target in pairs:
         shutil.move(str(origin), str(target))
@@ -116,7 +128,7 @@ def relocate(pairs):
 
 
 def done(result, what):
-    """La réponse en un mot-clé ; en cas d'échec, la raison."""
+    """The reply as a keyword; on failure, the reason."""
     ok, text = result
     return ok, f"✓ {what}" if ok and not text.startswith("DRY") else text
 
@@ -126,7 +138,7 @@ def open_project(c):
     repos = {voice_intent.sound(n): (n, p) for n, p in agents.projects().items()}
     found = repos.get(voice_intent.sound(name))
     if not found:
-        return False, f"Je ne connais pas le projet « {name} »"
+        return False, f"I don't know the project “{name}”"
     name, path = found
     if c["value"] == "antigravity":
         return done(actions.launch_app(agents.APP), name)
@@ -144,27 +156,27 @@ def stop_project(c):
     name = c["target"] or c["query"]
     if name in ("tout", ""):
         if actions.DRY():
-            return True, "DRY tout arrêter"
+            return True, "DRY stop everything"
         stopped = [e["name"] for e in local.entries() if control.running(e) and control.stop(e)]
-        return True, f"■ {', '.join(stopped)}" if stopped else "Rien ne tourne"
+        return True, f"■ {', '.join(stopped)}" if stopped else "Nothing is running"
     entry = project(name)
     if not entry:
-        return False, f"Je ne connais pas le projet « {name} »"
+        return False, f"I don't know the project “{name}”"
     if actions.DRY():
-        return True, f"DRY arrêter {entry['name']}"
-    # Déjà arrêté, c'est le résultat voulu : la suite de l'enchaînement doit se faire.
-    return True, f"■ {entry['name']}" if control.stop(entry) else f"{entry['name']} ne tourne pas"
+        return True, f"DRY stop {entry['name']}"
+    # Already stopped is the wanted result: the rest of the chain must still happen.
+    return True, f"■ {entry['name']}" if control.stop(entry) else f"{entry['name']} is not running"
 
 
 def project_status(c):
     entry = project(c["target"] or c["query"])
     if not entry:
-        return False, f"Je ne connais pas le projet « {c['target']} »"
-    return True, f"{entry['name']} {'tourne' if control.running(entry) else 'est arrêté'}"
+        return False, f"I don't know the project “{c['target']}”"
+    return True, f"{entry['name']} is {'running' if control.running(entry) else 'stopped'}"
 
 
 def find_files(c):
-    """Où est ce fichier : dans le dossier dit, sinon dans tous les dossiers connus."""
+    """Where is that file: in the folder said, otherwise in all known folders."""
     places = [folder(c["source"])] if c["source"].strip() else [p for n, p in folders().items() if p.is_dir()]
     found = []
     for place in dict.fromkeys(places):
@@ -173,8 +185,8 @@ def find_files(c):
         except (ValueError, OSError):
             continue
     if not found:
-        return False, f"Aucun fichier trouvé pour « {c['query'] or c['value']} »"
-    return True, " · ".join(f"{name} dans {place}" for name, place in found[:5])
+        return False, f"No file found for “{c['query'] or c['value']}”"
+    return True, " · ".join(f"{name} in {place}" for name, place in found[:5])
 
 
 def restart_project(c):
@@ -188,15 +200,15 @@ def run_project(c):
     name = voice_intent.sound(c["target"] or c["query"])
     entry = next((e for e in local.entries() if name in (voice_intent.sound(e["name"]), voice_intent.sound(e["dir"]))), None)
     if not entry:
-        return False, f"Je ne sais pas lancer « {c['target']} »"
+        return False, f"I don't know how to start “{c['target']}”"
     if actions.DRY():
-        return True, f"DRY lancer {entry['name']} : {entry['command']}"
-    return done(actions.start_local(entry["name"]), f"{entry['name']} lancé")
+        return True, f"DRY start {entry['name']}: {entry['command']}"
+    return done(actions.start_local(entry["name"]), f"{entry['name']} started")
 
 
 def open_folder(c):
     name = voice_intent.squash(c["target"])
-    path = HOME if name in ("gestionnairedefichiers", "dossierpersonnel") else folder(c["target"])
+    path = HOME if name in ("gestionnairedefichiers", "dossierpersonnel", "filemanager", "homefolder", "home") else folder(c["target"])
     return done(actions.open_uri(str(path), path.name), path.name)
 
 
@@ -204,9 +216,9 @@ def open_app(c):
     wanted = voice_intent.squash(c["target"] or c["query"])
     listed = [(voice_intent.squash(a.get_display_name()), i) for i, a in apps.installed().items()]
     found = next((i for n, i in listed if n == wanted), None) or next((i for n, i in listed if wanted and wanted in n), None)
-    if not found and project(c["target"] or c["query"]):  # « l'application Atlas » : c'est un de ses projets
+    if not found and project(c["target"] or c["query"]):  # "the Atlas app": it is one of the projects
         return run_project(c)
-    return done(actions.launch_app(found), c["target"]) if found else (False, f"Je ne trouve pas l'application « {c['target']} »")
+    return done(actions.launch_app(found), c["target"]) if found else (False, f"I can't find the application “{c['target']}”")
 
 
 def open_file(c):
@@ -217,11 +229,11 @@ def open_file(c):
 
 def move(c):
     if not c["dest"].strip():
-        return False, "Vers quel dossier ?"
+        return False, "To which folder?"
     found = files(c["source"], c["query"] or c["target"], c["value"], c["all"], c.get("day", ""))
     dest = folder(c["dest"])
     if not dest.is_dir():
-        return False, f"Le dossier « {c['dest']} » n'existe pas"
+        return False, f"The folder “{c['dest']}” does not exist"
     if actions.DRY():
         c["file"] = str(dest / found[0].name)
         return True, f"DRY {label(found)} → {dest}"
@@ -233,7 +245,7 @@ def move(c):
 def rename(c):
     new = Path(c["dest"].strip()).name
     if not new or new.startswith("."):
-        return False, "Quel nouveau nom ?"
+        return False, "What new name?"
     old = files(c["source"], c["query"] or c["target"], c["value"], False, c.get("day", ""))[0]
     target = old.with_name(new if Path(new).suffix else new + old.suffix)
     if actions.DRY():
@@ -247,48 +259,48 @@ def trash(c):
     found = ([Path(p) for p in c["paths"]] if c.get("paths") else
              files(c["source"], c["query"] or c["target"], c["value"], c["all"], c.get("day", "")))
     if actions.DRY():
-        return True, f"DRY corbeille {label(found)}"
+        return True, f"DRY trash {label(found)}"
     for f in found:
         Gio.File.new_for_path(str(f)).trash(None)
-    return True, f"✓ {label(found)} → corbeille"
+    return True, f"✓ {label(found)} → trash"
 
 
 def undo(_):
     try:
         done = json.loads(JOURNAL.read_text())
     except (OSError, ValueError):
-        return False, "Rien à annuler"
+        return False, "Nothing to undo"
     if actions.DRY():
-        return True, f"DRY annuler {len(done)}"
+        return True, f"DRY undo {len(done)}"
     for origin, target in reversed(done):
         if Path(target).exists() and not Path(origin).exists():
             shutil.move(target, origin)
     JOURNAL.unlink()
-    return True, "✓ remis"
+    return True, "✓ Put back"
 
 
 def run_quiet(argv, text):
     if actions.DRY():
         return True, "DRY " + " ".join(argv)
     done = subprocess.run(argv, capture_output=True, timeout=15)
-    return (True, text) if done.returncode == 0 else (False, f"Raté : {text}")
+    return (True, text) if done.returncode == 0 else (False, f"Failed: {text}")
 
 
 def volume(c):
     value = c["value"].strip().rstrip("%")
     sink = "@DEFAULT_AUDIO_SINK@"
     if value in ("mute", "unmute"):
-        return run_quiet(["wpctl", "set-mute", sink, "1" if value == "mute" else "0"], "✓ Son coupé" if value == "mute" else "✓ Son rétabli")
+        return run_quiet(["wpctl", "set-mute", sink, "1" if value == "mute" else "0"], "✓ Sound muted" if value == "mute" else "✓ Sound back on")
     step = {"up": "10%+", "down": "10%-"}.get(value) or (f"{min(int(value), 100)}%" if value.isdigit() else None)
-    return run_quiet(["wpctl", "set-volume", "-l", "1.0", sink, step], f"✓ Volume {dict(up='+', down='−').get(value, value + ' %')}") if step else (False, "Quel volume ?")
+    return run_quiet(["wpctl", "set-volume", "-l", "1.0", sink, step], f"✓ Volume {dict(up='+', down='−').get(value, value + ' %')}") if step else (False, "What volume?")
 
 
 def brightness(c):
     step = {"up": "StepUp", "down": "StepDown"}.get(c["value"])
     if not step:
-        return False, "Plus ou moins de lumière ?"
+        return False, "Brighter or dimmer?"
     return run_quiet(["gdbus", "call", "--session", "--dest", "org.gnome.SettingsDaemon.Power", "--object-path",
-                      "/org/gnome/SettingsDaemon/Power", "--method", f"org.gnome.SettingsDaemon.Power.Screen.{step}"], f"✓ Lumière {'+' if c['value'] == 'up' else '−'}")
+                      "/org/gnome/SettingsDaemon/Power", "--method", f"org.gnome.SettingsDaemon.Power.Screen.{step}"], f"✓ Brightness {'+' if c['value'] == 'up' else '−'}")
 
 
 def media(c):
@@ -296,7 +308,7 @@ def media(c):
     names = collect.bus_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames")[0]
     player = next((n for n in names if n.startswith("org.mpris.MediaPlayer2.")), None)
     if not player:
-        return False, "Aucune lecture en cours"
+        return False, "Nothing is playing"
     if not actions.DRY():
         collect.bus_call(player, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", command)
     return True, "✓ " + {"Next": "⏭", "Previous": "⏮", "Play": "▶", "Pause": "⏸"}.get(command, "⏯")
@@ -317,23 +329,23 @@ def info(c, data):
     if topic == "heure":
         return True, datetime.datetime.now().strftime("%H:%M")
     if topic == "batterie" and data.get("sys"):
-        return True, f"Batterie : {data['sys']['battery']['pct']} % · {data['sys']['battery']['eta']}"
+        return True, f"Battery: {data['sys']['battery']['pct']}% · {data['sys']['battery']['eta']}"
     if topic == "disque" and data.get("disk"):
-        return True, f"{data['disk']['free_gb']} Go libres"
+        return True, f"{data['disk']['free_gb']} GB free"
     if topic == "agents":
-        return True, " · ".join(f"{a['app'].title()} {a['project']} : {a['label']}" for a in state.get("agents", [])[:4]) or "Aucune session récente"
+        return True, " · ".join(f"{a['app'].title()} {a['project']}: {a['label']}" for a in state.get("agents", [])[:4]) or "No recent session"
     if topic == "projets" and data.get("git"):
         waiting = [r["name"] for r in data["git"]["attention"]]
-        return True, "À traiter : " + ", ".join(waiting[:8]) if waiting else "Tous les projets sont propres"
+        return True, "Needs attention: " + ", ".join(waiting[:8]) if waiting else "All projects are clean"
     if topic == "builds":
-        return True, "En échec : " + ", ".join(f.get("workflow", "build") for f in state["failed"]) if state.get("failed") else "Aucun build en échec"
+        return True, "Failing: " + ", ".join(f.get("workflow", "build") for f in state["failed"]) if state.get("failed") else "No failing build"
     if topic == "quota" and state.get("quota", {}).get("models"):
         low = state["quota"]["models"][0]
-        return True, f"Quota le plus bas : {low['name']}, {low['left']} %"
+        return True, f"Lowest quota: {low['name']}, {low['left']}%"
     if topic == "apps" and data.get("stats"):
         sales = data["stats"].get("sales")
-        return True, f"{sales['week']} téléchargements sur 7 jours" if sales else f"{len(data['stats']['apps'])} apps suivies"
-    return False, "Je n'ai pas encore cette information"
+        return True, f"{sales['week']} downloads over 7 days" if sales else f"{len(data['stats']['apps'])} apps tracked"
+    return False, "I don't have that information yet"
 
 
 def lock(_):
@@ -348,7 +360,7 @@ def git_pull(c):
     name = voice_intent.sound(c["target"] or c["query"])
     repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
     if not repo:
-        return False, f"Pas de dépôt « {c['target']} »"
+        return False, f"No repository “{c['target']}”"
     head = lambda: subprocess.run(["git", "-C", repo["path"], "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     before = head()
     ok, text = actions.project("pull", repo["id"])
@@ -357,28 +369,28 @@ def git_pull(c):
     count = subprocess.run(["git", "-C", repo["path"], "rev-list", "--count", f"{before}..HEAD"],
                            capture_output=True, text=True).stdout.strip()
     if count in ("", "0"):
-        return True, f"↓ {repo['name']} : rien de nouveau"
-    return True, f"↓ {repo['name']} : {count} commit{'s' if count != '1' else ''} récupéré{'s' if count != '1' else ''}"
+        return True, f"↓ {repo['name']}: nothing new"
+    return True, f"↓ {repo['name']}: {count} commit{'s' if count != '1' else ''} pulled"
 
 
 def git_push(c):
-    """Commit puis push, après la fenêtre qui montre ce qui part."""
+    """Commit then push, after the window that shows what is going out."""
     name = voice_intent.sound(c["target"] or c["query"])
     repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
     if not repo:
-        return False, f"Pas de dépôt « {c['target']} »"
+        return False, f"No repository “{c['target']}”"
     ok, text = actions.project("ship", repo["id"])
-    return ok, f"↑ {repo['name']} : à confirmer dans la fenêtre" if ok and not text.startswith("DRY") else text
+    return ok, f"↑ {repo['name']}: confirm in the window" if ok and not text.startswith("DRY") else text
 
 
 def trash_question(c):
-    """Plusieurs fichiers d'un coup : on demande avant, et on jettera exactement ceux-là."""
+    """Several files at once: ask first, and exactly those will be trashed."""
     command = fill(c)
     found = files(command["source"], command["query"] or command["target"], command["value"], command["all"], command.get("day", ""))
     if len(found) < 2:
         return None
     c["paths"] = [str(f) for f in found]
-    return f"{len(found)} fichiers → corbeille ? oui / non"
+    return f"{len(found)} files → trash? yes / no"
 
 
 def fill(command):
@@ -386,7 +398,7 @@ def fill(command):
 
 
 def run(step, data):
-    """(réussi, réponse courte) pour une étape. Le fichier touché est noté dans l'étape, pour « ouvre-le »."""
+    """(succeeded, short reply) for a step. The file touched is recorded in the step, for "open it"."""
     import tools
     command = fill(step)
     try:
