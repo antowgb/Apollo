@@ -8,3 +8,5 @@ __pycache__/
 # Personal settings live in ~/.config/apollo
 cockpit/config.json
 evals/runs/
+# Written by fc-cache when fonts/ is symlinked by install.sh
+fonts/.uuid

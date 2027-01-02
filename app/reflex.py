@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 import apps
+import config
 import local
 import voice_intent
 
@@ -23,7 +24,7 @@ TYPES = {"pdf": "pdf", "image": "image", "images": "image", "photo": "image", "p
 # Start of a request addressed to Apollo during a conversation: everything else is ignored.
 VERB = re.compile(r"(?:(?:tu peux|peux tu|est ce que tu peux|can you|could you|would you|will you) )?(?:please )?(?:me )?"
                   r"(?:ouvre|lance|demarre|relance|arrete|stoppe|ferme|deplace|mets|range|renomme|"
-                  r"retiens|cherche|trouve|montre|donne|dis|quel|quelle|quels|combien|monte|baisse|coupe|active|verrouille|"
+                  r"retiens|note|cherche|trouve|montre|donne|dis|quel|quelle|quels|combien|monte|baisse|coupe|active|verrouille|"
                   r"prends|fais|remets|supprime|rappelle|ferme|quitte|calcule|repete|redis|minuteur|timer|aide|annule|va sur|jette|envoie|corrige|demande|nouvelle|reprends|recupere|pull|poule|push|pousse|commit|refais|recommence|encore|"
                   r"open|launch|start|run|restart|stop|kill|close|quit|move|put|rename|remember|search|look up|find|show|give|tell|what|which|how much|how many|"
                   r"turn|raise|lower|increase|decrease|mute|unmute|enable|disable|switch|lock|take|delete|remove|trash|throw|"
@@ -62,9 +63,9 @@ FORMS = {"arreter": "arrete", "arretes": "arrete", "stopper": "stoppe", "lancer"
 
 # A request to be written out or thought about waits for "done"; the rest goes after a silence.
 WRITING = re.compile(r"(?:demande|nouvelle|nouvel|reprends la discussion|continue la discussion|antigravity|corrige|code|ecris|redige|"
-                     r"cree|ajoute|modifie|implemente|analyse|explique|resume|traduis|cherche|fais moi|peux tu ecrire|"
+                     r"note|prends une note|cree|ajoute|modifie|implemente|analyse|explique|resume|traduis|cherche|fais moi|peux tu ecrire|"
                      r"ask|new (?:conversation|discussion|chat|session)|(?:resume|continue) (?:the )?(?:conversation|discussion|chat)|"
-                     r"fix|write|draft|create|add|change|modify|edit|implement|analy[sz]e|explain|summari[sz]e|translate|search|look for|make me)\b")
+                     r"take a note|jot down|fix|write|draft|create|add|change|modify|edit|implement|analy[sz]e|explain|summari[sz]e|translate|search|look for|make me)\b")
 UNFINISHED = re.compile(r"(?:,|\b(?:et|puis|de|du|des|dans|le|la|les|un|une|sur|pour|avec|a|que|ensuite|apres|"
                         r"and|then|of|from|the|an|for|with|to|in|my|after))\s*[.…]*$", re.I)
 
@@ -176,6 +177,8 @@ RULES = [
     (r"undo(?: that| it| the (?:last )?move)?|put (?:it|that|them) back", order("undo")),
     (r"lock(?: it| (?:the |my )?(?:screen|computer|pc|laptop|machine))?", order("lock")),
     (r"(?:(?:take|grab) (?:a )?)?screen ?shot", order("screenshot")),
+    (r"(?:demarre|lance|commence) ma journee|ouvre ma session", order("start_session")),
+    (r"(?:start|begin|launch) my day|start my session", order("start_session")),
 ]
 
 
@@ -438,10 +441,23 @@ def services(said, text, projects, last):
                      r"\W*(?:apollo\W+)?(?:search|google)\s+(?:the\s+)?(?:internet|web|google)\s+for\s+(.+?)\W*$", said)
     if query:
         return order("search", query=next(g for g in query.groups() if g), slow=True)
-    site = re.fullmatch(r"(?:ouvre|va sur|lance|open|go to|launch) (?:moi )?(?:mon |ma |le |l |my |the )?"
-                        r"(gmail|youtube|github|agenda|drive|google|app store connect|linkedin|calendar|google calendar|google drive)", text)
+    noted = re.match(
+        r"(?i)^\W*(?:(?:tu peux|peux[- ]tu|can you|could you)\s+)?(?:please\s+)?"
+        r"(?:prends\s+(?:une\s+)?note(?:\s+que|\s*:)?|note\s+cette\s+id[ée]e(?:\s+que|\s*:)?|note\s+(?:que\b|:)|"
+        r"(?:take|make)\s+a\s+note(?:\s+that|\s*:)?|note\s+that\b|jot\s+down(?:\s+that|\s*:)?)\s*(.+?)\W*$",
+        WAKE.sub("", said).strip(),
+    )
+    if noted:
+        body = re.sub(r"(?i)^(?:s['’]il te pla[îi]t|stp|please)[,\s]+", "", noted[1]).strip()
+        if body:
+            return order("take_note", query=body, hold=True)
+    extra_sites = {flat(k): k for k in config.load().get("links", {}) if isinstance(k, str) and flat(k)}
+    known_sites = "|".join([*(re.escape(k) for k in extra_sites), "gmail", "youtube", "github", "agenda", "drive", "google",
+                            "app store connect", "linkedin", "calendar", "google calendar", "google drive"])
+    site = re.fullmatch(rf"(?:ouvre|va sur|lance|open|go to|launch) (?:moi )?(?:mon |ma |le |l |my |the )?({known_sites})", text)
     if site:
-        return order("open_site", target={"calendar": "agenda", "google calendar": "agenda", "google drive": "drive"}.get(site[1], site[1]))
+        target = extra_sites.get(site[1]) or {"calendar": "agenda", "google calendar": "agenda", "google drive": "drive"}.get(site[1], site[1])
+        return order("open_site", target=target)
     state = re.fullmatch(r"(?:(?:donne )?(?:l )?(?:etat|statut|status)(?: git)?(?: de| d| du| of| for)?|git status(?: de| of| for)?|"
                          r"(?:(?:give me|show me) )?(?:the )?(?:git )?(?:status|state)(?: of| for)?) ?(.*)", text)
     if state:
@@ -476,13 +492,16 @@ def match(said, projects, last=""):
     if last and re.fullmatch(r"(?:lance|demarre|start|launch|run) (?:le |la |l |the )?"
                              r"(?:simulateur|serveur|appli|application|projet|simulator|server|app|project)", text):
         return order("run_project", target=last)
-    place = re.fullmatch(r"(?:ouvre|open) (?:(?:(?:le |un |a |the )?terminal (?:de|d|dans|sur|in|for|at|on) (.+))|"
-                         r"(.+?) (?:dans|in) (antigravity|un terminal|le terminal|a terminal|the terminal))", text)
+    place = re.fullmatch(r"(?:ouvre|open) (?:(?:(?:le |un |a |the )?(terminal|claude) (?:de|d|dans|sur|in|for|at|on) (.+))|"
+                         r"(.+?) (?:dans|sur|in|on) (antigravity|claude|github|un terminal|le terminal|a terminal|the terminal))", text)
     if place:
-        name = voice_intent.sound(place[1] or place[2])
+        where_pre, proj_pre, proj_post, where_post = place.groups()
+        name = voice_intent.sound(proj_pre or proj_post)
+        where = where_pre or where_post
         project = next((p for p in projects if voice_intent.sound(p) == name), None)
         if project:
-            return order("open_project", target=project, value="antigravity" if place[3] == "antigravity" else "terminal")
+            value = where if where in ("antigravity", "claude", "github") else "terminal"
+            return order("open_project", target=project, value=value)
     folder = (re.fullmatch(r"ouvre (?:(?:mes|les|le dossier|le dossier des|mon|le) )?(telechargements|documents|images|videos|musique|bureau|"
                            r"gestionnaire de fichiers|dossier personnel)", text)
               or re.fullmatch(r"open (?:(?:my|the) )?(downloads|documents|pictures|images|videos|music|desktop|file manager|home)(?: folder)?", text))
@@ -505,7 +524,7 @@ def match(said, projects, last=""):
     if started:
         return started
     opening = re.fullmatch(r"(?:(?:ouvre|lance|open|launch|start)(?: (?:le projet|le dossier|l application|l appli|"
-                           r"the project|the folder|the app|the application))? )?(.+?)(?: (dossier|terminal|antigravity|folder|project folder))?", text)
+                           r"the project|the folder|the app|the application))? )?(.+?)(?: (dossier|terminal|antigravity|claude|github|folder|project folder))?", text)
     if not opening:
         return None
     name, where, verb = opening[1], opening[2], text.startswith(("ouvre", "lance", "open", "launch", "start"))

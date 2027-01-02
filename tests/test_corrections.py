@@ -265,5 +265,82 @@ class Stats(unittest.TestCase):
             self.assertEqual(stats.segment_rows("tok", "inst1", "Download Type", "First-time Download"), got)
 
 
+class Assistant(unittest.TestCase):
+    def test_facts_include_dashboard_data(self):
+        import answers
+
+        data = {
+            "git": {"repos": [{"id": "r1", "name": "Apollo"}], "attention": [{"name": "Apollo"}]},
+            "remote": {"prs": {"r1": [{"number": 12, "title": "Fix chart"}]}},
+            "state": {
+                "failed": [{"workflow": "tests"}],
+                "quota": {"models": [{"name": "Main", "left": 72}]},
+                "agents": [{"app": "CLAUDE", "project": "Apollo", "label": "running"}],
+            },
+            "sys": {"battery": {"pct": 85}},
+            "disk": {"free_gb": 120},
+            "stats": {
+                "sales": {"from": "2026-12-25", "to": "2026-12-31", "week": 37, "before": 52},
+                "apps": [{"name": "Vitae", "impressions": 719, "installs": 27, "conversion": 3.8, "rating": 4.9, "reviews": 12}],
+            },
+        }
+        reminders = [{"at": time.time() + 600, "text": "Call Paul"}]
+        with mock.patch.object(answers.local, "entries", return_value=[]), \
+                mock.patch.object(answers.extras, "pending", return_value=reminders):
+            text = answers.facts(data)
+        for expected in ("Failing CI builds: tests", "Antigravity quota: Main 72%",
+                         "Open PRs: Apollo #12 Fix chart", "App Store sales (2026-12-25 to 2026-12-31): 37 downloads",
+                         "App Vitae: 719 impr, 27 installs, 3.8% conv, 4.9★ (12)", "Pending reminders:", "Call Paul"):
+            self.assertIn(expected, text)
+
+    def test_reflex_notes_session_project_and_custom_sites(self):
+        mem = memory.Memory()
+        note_fr = reflex.plan("Note que le béton romain durcit dans l'eau.", ["Atlas"], mem)
+        self.assertEqual(note_fr, [{"action": "take_note", "query": "le béton romain durcit dans l'eau", "hold": True}])
+        note_en = reflex.plan("Take a note: check the cache TTL", ["Atlas"], mem)
+        self.assertEqual(note_en, [{"action": "take_note", "query": "check the cache TTL", "hold": True}])
+        self.assertEqual(reflex.plan("Démarre ma journée", ["Atlas"], mem), [{"action": "start_session"}])
+        self.assertEqual(reflex.plan("Start my day", ["Atlas"], mem), [{"action": "start_session"}])
+        self.assertEqual(reflex.plan("Ouvre Atlas sur GitHub", ["Atlas"], mem),
+                         [{"action": "open_project", "target": "Atlas", "value": "github"}])
+        self.assertEqual(reflex.plan("Open Claude in Atlas", ["Atlas"], mem),
+                         [{"action": "open_project", "target": "Atlas", "value": "claude"}])
+        with mock.patch.object(reflex.config, "load", return_value={"links": {"Linear": {"url": "https://linear.app"}}}):
+            self.assertEqual(reflex.plan("Open Linear", ["Atlas"], mem), [{"action": "open_site", "target": "Linear"}])
+
+    def test_take_note_and_session_and_project_actions(self):
+        import notes
+
+        tmp = Path(tempfile.mkdtemp())
+        cfg = {**notes.DEFAULTS, "dir": tmp}
+        with mock.patch.dict(os.environ, {"APOLLO_DRY": ""}), \
+                mock.patch.object(notes, "settings", return_value=cfg), \
+                mock.patch.object(notes, "file") as mocked_file:
+            self.assertFalse(extras.take_note({"query": "  "})[0])
+            ok, msg = extras.take_note({"query": "Roman concrete lasts"})
+        self.assertEqual((ok, msg), (True, "✓ Note saved"))
+        inbox = list((tmp / "Inbox").glob("*.md"))
+        self.assertEqual(len(inbox), 1)
+        self.assertIn("Roman concrete lasts", inbox[0].read_text())
+        mocked_file.assert_called_once()
+
+        with mock.patch.object(commands.agents, "projects", return_value={"Harbor": "/tmp/Harbor"}), \
+                mock.patch.object(commands.actions, "repos", return_value=[{"id": "h", "name": "Harbor", "path": "/tmp/Harbor"}]), \
+                mock.patch.object(commands.actions, "claude", return_value=(True, "DRY claude")) as mocked_claude, \
+                mock.patch.object(commands.actions, "project", return_value=(True, "DRY github")) as mocked_proj, \
+                mock.patch.object(commands.actions, "session", return_value=(True, "DRY session")) as mocked_sess:
+            self.assertEqual(commands.open_project({"target": "Harbor", "query": "", "value": "claude"}), (True, "DRY claude"))
+            self.assertEqual(commands.open_project({"target": "Harbor", "query": "", "value": "github"}), (True, "DRY github"))
+            self.assertEqual(commands.start_session({}), (True, "DRY session"))
+        mocked_claude.assert_called_once()
+        mocked_proj.assert_called_once_with("github", "h")
+        mocked_sess.assert_called_once()
+
+        with mock.patch.object(extras.config, "load", return_value={"links": {"Linear": {"url": "https://linear.app", "titles": ["Linear"]}}}), \
+                mock.patch.object(extras.actions, "web", return_value=(True, "✓ Linear")) as mocked_web:
+            self.assertEqual(extras.open_site({"target": "Linear"}), (True, "✓ Linear"))
+        mocked_web.assert_called_once_with("https://linear.app", "✓ Linear", ("Linear",))
+
+
 if __name__ == "__main__":
     unittest.main()

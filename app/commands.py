@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.parse
 from pathlib import Path
 
 from gi.repository import Gio, GLib
@@ -142,9 +143,20 @@ def open_project(c):
     name, path = found
     if c["value"] == "antigravity":
         return done(actions.launch_app(agents.APP), name)
+    if c["value"] == "claude":
+        return done(actions.claude("claude://code/new?folder=" + urllib.parse.quote(path), f"New Claude discussion in {name}"), name)
+    if c["value"] == "github":
+        found_repo = repo(name)
+        if not found_repo:
+            return False, f"No repository “{name}”"
+        return done(actions.project("github", found_repo["id"]), f"{name} on GitHub")
     if c["value"] == "terminal":
         return done(actions.spawn(["ptyxis", "--new-window", "-T", f"Apollo · {name}", "-d", path], name), name)
     return done(actions.open_uri(path, name), name)
+
+
+def start_session(_):
+    return actions.session("")
 
 
 def project(name):

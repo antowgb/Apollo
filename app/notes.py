@@ -82,10 +82,13 @@ def capture(text, cfg=None):
 
 def choose(text, folders, language):
     """Asks the local model for the translation, a title and a folder; the folder is limited to the list."""
-    import gi
+    if "brain" not in sys.modules:
+        import gi
 
-    gi.require_version("Gtk", "4.0")  # brain also loads the tools, which use GTK
-    gi.require_version("Gdk", "4.0")
+        if gi.get_required_version("Gtk") is None:
+            gi.require_version("Gtk", "4.0")  # brain also loads the tools, which use GTK
+        if gi.get_required_version("Gdk") is None:
+            gi.require_version("Gdk", "4.0")
     import brain
     fields = (["text"] if language else []) + ["title", "folder"]
     properties = {name: {"type": "string"} for name in fields}
@@ -137,6 +140,17 @@ def notify(title, detail):
         print("notice:", exc, flush=True)
 
 
+def file(path, text, cfg=None):
+    """Files a captured note and notifies the result."""
+    cfg = cfg or settings()
+    final, folder = sort(path, text, cfg)
+    if folder:
+        notify(f"Filed in {folder}", final.stem)
+    else:
+        notify(f"Kept in {cfg['inbox']}", final.stem)
+    return final
+
+
 def save(text):
     cfg = settings()
     try:
@@ -144,12 +158,7 @@ def save(text):
     except OSError as exc:
         notify("Note not saved", f"{exc}\n{text}")
         return None
-    final, folder = sort(path, text, cfg)
-    if folder:
-        notify(f"Filed in {folder}", final.stem)
-    else:
-        notify(f"Kept in {cfg['inbox']}", final.stem)
-    return final
+    return file(path, text, cfg)
 
 
 def main(argv):

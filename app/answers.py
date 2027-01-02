@@ -9,6 +9,7 @@ import re
 
 import brain
 import control
+import extras
 import journal
 import local
 import reflex
@@ -82,12 +83,45 @@ def facts(data):
     git, sys_, state = data.get("git"), data.get("sys"), data.get("state") or {}
     if git:
         lines.append("Repositories needing attention: " + (", ".join(r["name"] for r in git["attention"][:8]) or "none"))
+    if state.get("failed"):
+        lines.append("Failing CI builds: " + ", ".join(f.get("workflow", "build") for f in state["failed"][:6]))
+    models = (state.get("quota") or {}).get("models") or []
+    if models:
+        lines.append("Antigravity quota: " + ", ".join(f"{m['name']} {m['left']}%" for m in models[:4]))
+    prs = (data.get("remote") or {}).get("prs") or {}
+    if prs:
+        names = {r["id"]: r["name"] for r in (git or {}).get("repos", [])}
+        pr_lines = [f"{names.get(rid, rid)} #{p['number']} {p['title']}" for rid, items in prs.items() for p in items]
+        if pr_lines:
+            lines.append("Open PRs: " + ", ".join(pr_lines[:6]))
     if sys_:
         lines.append(f"Battery: {sys_['battery']['pct']}%")
     if data.get("disk"):
         lines.append(f"Free disk space: {data['disk']['free_gb']} GB")
     for a in state.get("agents", [])[:4]:
         lines.append(f"Agent {a['app']} on {a['project']}: {a['label']}")
+    stats = data.get("stats") or {}
+    sales = stats.get("sales")
+    if sales:
+        lines.append(f"App Store sales ({sales['from']} to {sales['to']}): {sales['week']} downloads (previous 7d: {sales['before']})")
+    for a in stats.get("apps", [])[:8]:
+        parts = []
+        if a.get("impressions") is not None:
+            parts.append(f"{a['impressions']} impr")
+        if a.get("installs") is not None:
+            parts.append(f"{a['installs']} installs")
+        elif a.get("downloads"):
+            parts.append(f"{a['downloads']} downloads")
+        if a.get("conversion") is not None:
+            parts.append(f"{a['conversion']}% conv")
+        if a.get("rating"):
+            parts.append(f"{a['rating']}★ ({a.get('reviews', 0)})")
+        if parts:
+            lines.append(f"App {a['name']}: {', '.join(parts)}")
+    reminders = sorted(extras.pending(), key=lambda i: i["at"])
+    if reminders:
+        items = [f"{extras.moment(datetime.datetime.fromtimestamp(i['at']))} {i['text']}" for i in reminders[:5]]
+        lines.append("Pending reminders: " + " · ".join(items))
     return "\n".join(lines)
 
 

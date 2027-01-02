@@ -27,8 +27,8 @@ If the same action comes back on several projects and the sentence names none of
 | :--- | :--- |
 | Projects | `run_project`, `stop_project`, `restart_project`, `git_pull`, `git_push`, `open_project` |
 | Files | `open_file`, `open_folder`, `move`, `rename`, `trash`, `undo` |
-| PC | `volume`, `brightness`, `media`, `wifi`, `bluetooth`, `lock`, `screenshot`, `open_app`, `close_app` |
-| Services | `remind`, `reminders`, `calculate`, `search`, `open_site`, `help` |
+| PC | `volume`, `brightness`, `media`, `wifi`, `bluetooth`, `lock`, `screenshot`, `open_app`, `close_app`, `start_session` |
+| Services | `remind`, `reminders`, `calculate`, `search`, `open_site`, `take_note`, `help` |
 | Read only | `info`, `repo_state`, `project_status`, `find_files`, `help`, `answer` |
 | Other | `agent` (a real task for a coding agent), `unknown` |
 

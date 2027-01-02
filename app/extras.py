@@ -6,6 +6,7 @@ import operator
 import os
 import re
 import subprocess
+import threading
 import urllib.parse
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from gi.repository import GLib
 import actions
 import collect
 import commands
+import config
 import notice
 import voice_intent
 
@@ -134,9 +136,32 @@ def search(c):
     return actions.open_uri("https://www.google.com/search?q=" + urllib.parse.quote_plus(query), f"🔎 {query}")
 
 
+def configured_sites():
+    links = config.load().get("links", {})
+    return {k.lower(): (v["url"], tuple(v.get("titles", ()))) for k, v in links.items() if isinstance(v, dict) and v.get("url")}
+
+
 def open_site(c):
-    url = SITES.get(c["target"].lower())
+    key = c["target"].lower()
+    custom = configured_sites().get(key)
+    if custom:
+        return actions.web(custom[0], f"✓ {c['target']}", custom[1])
+    url = SITES.get(key)
     return actions.web(url, f"✓ {c['target']}") if url else (False, f"I do not know the site {c['target']}")
+
+
+def take_note(c):
+    text = c["query"].strip()
+    if not text:
+        return False, "What should I note?"
+    if actions.DRY():
+        return True, f"DRY note {text}"
+    import notes
+
+    cfg = notes.settings()
+    path = notes.capture(text, cfg)
+    threading.Thread(target=notes.file, args=(path, text, cfg), daemon=True).start()
+    return True, "✓ Note saved"
 
 
 def repo_state(c):
