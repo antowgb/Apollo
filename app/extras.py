@@ -13,6 +13,7 @@ from gi.repository import GLib
 
 import actions
 import collect
+import commands
 import notice
 import voice_intent
 
@@ -139,8 +140,7 @@ def open_site(c):
 
 
 def repo_state(c):
-    name = voice_intent.sound(c["target"] or c["query"])
-    repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
+    repo = commands.repo(c["target"] or c["query"])
     if not repo:
         return False, f"No repository “{c['target']}”"
     out = subprocess.run(["git", "-C", repo["path"], "status", "-sb", "--porcelain"], capture_output=True, text=True,

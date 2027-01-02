@@ -179,6 +179,31 @@ class Others(unittest.TestCase):
             engine.text([b"\0\0"])
         self.assertIsNone(engine.process)
 
+    def test_misheard_project_name(self):
+        entries = [local.entry("Harbor", "Harbor", "npm start"), local.entry("Lumen", "Lumen", "npm run dev")]
+        repos = [{"id": "h", "name": "Harbor", "path": "/tmp/Harbor"}, {"id": "l", "name": "Lumen", "path": "/tmp/Lumen"}]
+        folders = {"Harbor": "/tmp/Harbor", "Lumen": "/tmp/Lumen"}
+        git_out = type("P", (), {"stdout": "## main\n"})()
+        with mock.patch.object(local, "entries", lambda: entries), \
+                mock.patch.object(commands.actions, "repos", lambda: repos), \
+                mock.patch.object(commands.agents, "projects", lambda: folders), \
+                mock.patch.object(commands.actions, "project", lambda kind, rid: (True, f"DRY {kind} {rid}")), \
+                mock.patch.object(commands.actions, "open_uri", lambda path, label: (True, f"DRY open {label}")), \
+                mock.patch.object(extras.subprocess, "run", lambda *a, **kw: git_out):
+            self.assertEqual(commands.project("Arbor")["name"], "Harbor")
+            self.assertEqual(commands.project("Lumène")["name"], "Lumen")
+            self.assertEqual(commands.run_project({"target": "Arbor", "query": ""}), (True, "DRY start Harbor: npm start"))
+            self.assertEqual(commands.stop_project({"target": "Arbor", "query": ""}), (True, "DRY stop Harbor"))
+            self.assertEqual(commands.open_project({"target": "Arbor", "query": "", "value": ""}), (True, "DRY open Harbor"))
+            self.assertEqual(commands.git_pull({"target": "Arbor", "query": ""}), (True, "DRY pull h"))
+            self.assertEqual(commands.git_push({"target": "Lumène", "query": ""}), (True, "DRY ship l"))
+            self.assertEqual(extras.repo_state({"target": "Arbor", "query": ""}), (True, "Harbor: clean"))
+            for bad in ("foo", "Unknown", ""):
+                self.assertIsNone(commands.project(bad))
+                self.assertIsNone(commands.repo(bad))
+                self.assertFalse(commands.run_project({"target": bad, "query": ""})[0])
+                self.assertFalse(extras.repo_state({"target": bad, "query": ""})[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -104,7 +104,7 @@ The loop helps, and it is slow: it roughly triples the number of model calls. Th
 ## Known limits
 
 - The loop still gets 5 scenes out of 22 wrong. One of them: asked to turn Bluetooth off below 30 % of battery, it did so at 31 %.
-- A misheard project name ("Arbor" for "Harbor") is passed through by the model, and Apollo answers that it does not know the project.
+- Close mishearings of a project name ("Arbor" for "Harbor") are matched when running the command, though the planner itself still passes them through as heard.
 - The loop only decides whether to run planned steps. It cannot work out new ones, so open-ended tasks go to a coding agent or are refused.
 - It understands French and English only, and it expects Ubuntu with GNOME Shell 50.
 - Speech recognition and false wake-ups have not been measured.

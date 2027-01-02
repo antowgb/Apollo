@@ -14,7 +14,6 @@ Apollo is kept to what one laptop can run: a 4B model on an integrated GPU and s
 
 - Write the loop scenes in English too.
 - Record the sentences with a real voice and replay them after each change.
-- Match a misheard project name to the closest real one.
 - Run a dedicated wake word detector, to use less battery and wake up less by mistake.
 - Transcribe while the person speaks instead of at each pause.
 - Read terminal errors, wait for "server ready", say when a coding agent has finished.

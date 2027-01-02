@@ -135,8 +135,8 @@ def done(result, what):
 
 def open_project(c):
     name = c["target"] or c["query"]
-    repos = {voice_intent.sound(n): (n, p) for n, p in agents.projects().items()}
-    found = repos.get(voice_intent.sound(name))
+    repos = {voice_intent.sound(n): (n, p) for n, p in agents.projects().items() if voice_intent.sound(n)}
+    found = voice_intent.closest(name, repos, 0.82)
     if not found:
         return False, f"I don't know the project “{name}”"
     name, path = found
@@ -148,8 +148,18 @@ def open_project(c):
 
 
 def project(name):
-    wanted = voice_intent.sound(name)
-    return next((e for e in local.entries() if wanted in (voice_intent.sound(e["name"]), voice_intent.sound(e["dir"]))), None)
+    entries = {}
+    for entry in local.entries():
+        for label in (entry["dir"], entry["name"]):
+            key = voice_intent.sound(label)
+            if key:
+                entries[key] = entry
+    return voice_intent.closest(name, entries, 0.82)
+
+
+def repo(name):
+    repos = {voice_intent.sound(r["name"]): r for r in actions.repos() if voice_intent.sound(r["name"])}
+    return voice_intent.closest(name, repos, 0.82)
 
 
 def stop_project(c):
@@ -197,8 +207,7 @@ def restart_project(c):
 
 
 def run_project(c):
-    name = voice_intent.sound(c["target"] or c["query"])
-    entry = next((e for e in local.entries() if name in (voice_intent.sound(e["name"]), voice_intent.sound(e["dir"]))), None)
+    entry = project(c["target"] or c["query"])
     if not entry:
         return False, f"I don't know how to start “{c['target']}”"
     if actions.DRY():
@@ -357,30 +366,28 @@ def screenshot(_):
 
 
 def git_pull(c):
-    name = voice_intent.sound(c["target"] or c["query"])
-    repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
-    if not repo:
+    found = repo(c["target"] or c["query"])
+    if not found:
         return False, f"No repository “{c['target']}”"
-    head = lambda: subprocess.run(["git", "-C", repo["path"], "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    head = lambda: subprocess.run(["git", "-C", found["path"], "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     before = head()
-    ok, text = actions.project("pull", repo["id"])
+    ok, text = actions.project("pull", found["id"])
     if not ok or text.startswith("DRY"):
         return ok, text
-    count = subprocess.run(["git", "-C", repo["path"], "rev-list", "--count", f"{before}..HEAD"],
+    count = subprocess.run(["git", "-C", found["path"], "rev-list", "--count", f"{before}..HEAD"],
                            capture_output=True, text=True).stdout.strip()
     if count in ("", "0"):
-        return True, f"↓ {repo['name']}: nothing new"
-    return True, f"↓ {repo['name']}: {count} commit{'s' if count != '1' else ''} pulled"
+        return True, f"↓ {found['name']}: nothing new"
+    return True, f"↓ {found['name']}: {count} commit{'s' if count != '1' else ''} pulled"
 
 
 def git_push(c):
     """Commit then push, after the window that shows what is going out."""
-    name = voice_intent.sound(c["target"] or c["query"])
-    repo = next((r for r in actions.repos() if voice_intent.sound(r["name"]) == name), None)
-    if not repo:
+    found = repo(c["target"] or c["query"])
+    if not found:
         return False, f"No repository “{c['target']}”"
-    ok, text = actions.project("ship", repo["id"])
-    return ok, f"↑ {repo['name']}: confirm in the window" if ok and not text.startswith("DRY") else text
+    ok, text = actions.project("ship", found["id"])
+    return ok, f"↑ {found['name']}: confirm in the window" if ok and not text.startswith("DRY") else text
 
 
 def trash_question(c):
