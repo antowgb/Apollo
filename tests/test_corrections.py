@@ -12,6 +12,7 @@ from unittest import mock
 os.environ.setdefault("XDG_DATA_HOME", tempfile.mkdtemp())
 os.environ["APOLLO_DRY"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+sys.path.append(str(Path(__file__).resolve().parents[1] / "cockpit/scripts"))
 
 import actions
 import agent
@@ -26,6 +27,7 @@ import local
 import memory
 import reflex
 import ship
+import stats
 
 SERVER = "import socket,time\ns=socket.socket(); s.bind(('127.0.0.1',0)); s.listen(); print(s.getsockname()[1],flush=True); time.sleep(60)\n"
 
@@ -203,6 +205,35 @@ class Others(unittest.TestCase):
                 self.assertIsNone(commands.repo(bad))
                 self.assertFalse(commands.run_project({"target": bad, "query": ""})[0])
                 self.assertFalse(extras.repo_state({"target": bad, "query": ""})[0])
+
+
+class Stats(unittest.TestCase):
+    def test_sales_ends_on_last_published_day(self):
+        today = datetime.date.today()
+        unpublished = {today - datetime.timedelta(days=1), today - datetime.timedelta(days=2)}
+        zero_day = today - datetime.timedelta(days=5)
+
+        def fake_report(_token, _vendor, day):
+            if day in unpublished or day == zero_day:
+                return None
+            return [["nova", 10, 5.0, "EUR"]]
+
+        store = {"Nova": {"name": "Nova"}}
+        with mock.patch.object(stats, "report", side_effect=fake_report):
+            res = stats.sales("tok", "v", store, {"nova": "Nova"})
+        self.assertEqual(len(res["daily"]), 14)
+        self.assertEqual(len(res["days"]), 14)
+        self.assertEqual(res["to"], str(today - datetime.timedelta(days=3)))
+        self.assertEqual(res["from"], str(today - datetime.timedelta(days=9)))
+        self.assertGreater(res["daily"][-1], 0)
+        self.assertEqual(res["daily"][res["days"].index(str(zero_day))], 0)
+        self.assertEqual(res["week"], sum(res["daily"][-7:]))
+        self.assertEqual(res["before"], sum(res["daily"][:-7]))
+        self.assertEqual(store["Nova"]["downloads"], res["week"])
+
+    def test_sales_without_published_reports_returns_none(self):
+        with mock.patch.object(stats, "report", return_value=None):
+            self.assertIsNone(stats.sales("tok", "v", {"Nova": {"name": "Nova"}}, {"nova": "Nova"}))
 
 
 if __name__ == "__main__":

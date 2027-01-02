@@ -90,13 +90,21 @@ def report(token, vendor, day):
 
 def sales(token, vendor, store, ids):
     """Downloads per day and revenue for the week. Without access to sales: None, nothing to show."""
-    published = []  # (date, rows), oldest first
+    today = datetime.date.today()
+    latest, last_rows = None, None
     try:
-        for back in range(DAYS, 0, -1):
-            day = datetime.date.today() - datetime.timedelta(days=back)
+        for back in range(1, DAYS + 1):
+            day = today - datetime.timedelta(days=back)
             rows = report(token, vendor, day)
-            if rows is None and back == 1:
-                continue  # yesterday's report is not published yet: no false zero
+            if rows is not None:
+                latest, last_rows = day, rows
+                break
+        if latest is None:
+            return None
+        published = []  # (date, rows), oldest first
+        for offset in range(DAYS - 1, -1, -1):
+            day = latest - datetime.timedelta(days=offset)
+            rows = last_rows if offset == 0 else report(token, vendor, day)
             published.append((str(day), [r for r in rows or [] if ids.get(r[0])]))
     except (RuntimeError, OSError, ValueError):
         return None
@@ -109,7 +117,8 @@ def sales(token, vendor, store, ids):
                 money[currency] = money.get(currency, 0) + gain
     for name, row in store.items():
         row["downloads"] = round(per_app.get(name, 0))
-    return {"daily": daily, "from": published[-7:][0][0], "to": published[-1][0], "week": sum(daily[-7:]), "before": sum(daily[:7]),
+    return {"daily": daily, "days": [d for d, _ in published], "from": published[-7:][0][0], "to": published[-1][0],
+            "week": sum(daily[-7:]), "before": sum(daily[:-7]),
             "money": [{"currency": c, "amount": round(v, 2)} for c, v in sorted(money.items(), key=lambda x: -x[1])[:2]]}
 
 
@@ -267,7 +276,7 @@ def main():
         return
     conf = conf.get("appstore") or {}
     path = key_of(conf)[0]
-    stamp = max(os.path.getmtime(KEYS), os.path.getmtime(path) if path else 0)
+    stamp = max(os.path.getmtime(KEYS), os.path.getmtime(path) if path else 0, os.path.getmtime(__file__))
     # Once a day: on the first read of the day (or if the keys change).
     data = hourly("stats", f"{stamp}:{datetime.date.today()}", lambda: build(conf), age=86400)
     print(json.dumps({"apps": [], **data}, ensure_ascii=False))

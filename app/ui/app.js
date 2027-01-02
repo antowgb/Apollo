@@ -136,7 +136,7 @@ function renderStats() {
         v ? v.money.slice(0, 1).map((m) => kpi(m.amount.toLocaleString('en-US', { style: 'currency', currency: m.currency || 'USD', maximumFractionDigits: 0 }), 'REVENUE', '.gold')) : null,
         reviews ? kpi(`${num(rated.reduce((n, a) => n + a.rating * a.reviews, 0) / reviews)} ★`, `${reviews} REVIEW${reviews > 1 ? 'S' : ''}`, '.gold') : null),
       v ? h('div.mono.caption', null, `PER DAY OVER ${v.daily.length} DAYS` + (trend === null ? '' : ` · ${trend >= 0 ? '+' : ''}${trend}% IN 7 D`)) : null,
-      v ? h('div.spark', null, v.daily.map((n, i) => h('i' + (i >= v.daily.length - 7 ? '.now' : ''), { style: `height:${Math.max(6, n * 100 / top)}%`, title: `${n}` }))) : null,
+      v ? h('div.spark', null, v.daily.map((n, i) => h('i' + (i >= v.daily.length - 7 ? '.now' : ''), { style: `height:${Math.max(6, n * 100 / top)}%`, title: v.days && v.days[i] ? `${date(v.days[i])}: ${n}` : `${n}` }))) : null,
       h('div.table', null,
         cols.length ? h('div.tr.th.mono', { style }, h('span'), h('span', null, 'APP'), cols.map(([t]) => h('span', null, t))) : null,
         apps.map((a) => h('button.tr.' + (a.kind || 'none'), { act: 'web.url', arg: a.url, style, title: [a.name, a.state, a.review].filter(Boolean).join('\n') },
