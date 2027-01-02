@@ -235,6 +235,35 @@ class Stats(unittest.TestCase):
         with mock.patch.object(stats, "report", return_value=None):
             self.assertIsNone(stats.sales("tok", "v", {"Nova": {"name": "Nova"}}, {"nova": "Nova"}))
 
+    def test_analytics_downloads_matches_apple_casing(self):
+        import gzip
+        import io
+
+        tsv = ("Date\tDownload Type\tCounts\n"
+               "2026-12-30\tFirst-time download\t4\n"
+               "2026-12-30\tFirst-time download\t3\n"
+               "2026-12-30\tAuto-update\t19\n"
+               "2026-12-31\tRestore\t2\n"
+               "2026-12-31\tFirst-time download\t5\n")
+        gz = gzip.compress(tsv.encode("utf-8"))
+
+        class FakeResp:
+            def __enter__(self):
+                return io.BytesIO(gz)
+
+            def __exit__(self, *a):
+                return False
+
+        tmp = tempfile.mkdtemp()
+        segs = [{"attributes": {"url": "https://example.invalid/seg.gz"}}]
+        with mock.patch.object(stats, "CACHE", tmp), \
+                mock.patch.object(stats, "pages", return_value=segs), \
+                mock.patch.object(stats.urllib.request, "urlopen", lambda *a, **kw: FakeResp()):
+            got = stats.segment_rows("tok", "inst1", "Download Type", "First-time download")
+            self.assertEqual(got, {"2026-12-30": 7, "2026-12-31": 5})
+            self.assertTrue((Path(tmp) / "analytics/inst1-first-time-download.json").is_file())
+            self.assertEqual(stats.segment_rows("tok", "inst1", "Download Type", "First-time Download"), got)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -136,7 +136,7 @@ def rating(token, app, row):
 # Impressions and conversion: Apple's "Analytics" reports. One request per app, made only once with
 # an Admin key (--enable), then daily files with a 24 to 48 h delay.
 REPORTS = (("APP_STORE_ENGAGEMENT", "Discovery and Engagement", "Event", "Impression", "impressions"),
-           ("COMMERCE", "Downloads", "Download Type", "First-time Download", "downloads"))
+           ("COMMERCE", "Downloads", "Download Type", "First-time download", "downloads"))
 
 
 def pages(url, token):
@@ -148,19 +148,21 @@ def pages(url, token):
 
 def segment_rows(token, instance, column, wanted):
     """Total per date for an instance; kept on disk, a published instance no longer changes."""
-    path = f"{CACHE}/analytics/{instance}.json"
+    slug = re.sub(r"[^a-z0-9]+", "-", wanted.lower()).strip("-")
+    path = f"{CACHE}/analytics/{instance}-{slug}.json"
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
         pass
     days = {}
+    target = wanted.lower()
     for segment in pages(f"{BASE}/analyticsReportInstances/{instance}/segments", token):
         # Signed download address: it does not receive the key.
         with urllib.request.urlopen(segment["attributes"]["url"], timeout=30) as r:
             text = gzip.decompress(r.read()).decode("utf-8")
         for row in csv.DictReader(io.StringIO(text), delimiter="\t"):
-            if row.get(column) == wanted:
+            if (row.get(column) or "").lower() == target:
                 days[row["Date"]] = days.get(row["Date"], 0) + int(float(row.get("Counts") or 0))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
